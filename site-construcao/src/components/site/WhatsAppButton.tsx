@@ -1,0 +1,24 @@
+import { digits } from "@/lib/utils";
+
+export function WhatsAppButton({ number, company }: { number: string; company: string }) {
+  const n = digits(number);
+  if (!n) return null;
+  const text = encodeURIComponent(`Olá ${company}, gostaria de falar sobre um projecto.`);
+  return (
+    <a
+      href={`https://wa.me/${n}?text=${text}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Falar connosco pelo WhatsApp"
+      className="group fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#1F8F55] text-white shadow-[0_12px_30px_-8px_rgba(0,0,0,0.45)] transition-transform duration-500 hover:scale-105 sm:bottom-8 sm:right-8"
+      style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
+    >
+      <svg viewBox="0 0 32 32" width="28" height="28" fill="currentColor" aria-hidden>
+        <path d="M16.04 3C9.13 3 3.5 8.6 3.5 15.5c0 2.2.58 4.35 1.69 6.25L3.4 28.5l6.94-1.8a12.6 12.6 0 0 0 5.7 1.38h.01c6.91 0 12.54-5.6 12.54-12.5C28.6 8.6 22.96 3 16.04 3Zm0 22.9h-.01a10.5 10.5 0 0 1-5.33-1.46l-.38-.23-4.12 1.07 1.1-4-.25-.41a10.3 10.3 0 0 1-1.6-5.48c0-5.75 4.7-10.43 10.5-10.43 5.78 0 10.48 4.68 10.48 10.43 0 5.76-4.7 10.5-10.39 10.5Zm5.75-7.8c-.31-.16-1.86-.92-2.15-1.02-.29-.1-.5-.16-.71.16-.21.31-.82 1.02-1 1.23-.19.2-.37.23-.68.08-.31-.16-1.33-.49-2.53-1.56-.93-.83-1.56-1.86-1.75-2.17-.18-.31-.02-.48.14-.64.14-.14.31-.36.47-.55.15-.18.2-.31.31-.52.1-.2.05-.39-.03-.55-.08-.15-.7-1.69-.96-2.31-.26-.61-.51-.52-.7-.53h-.6c-.2 0-.54.08-.82.39-.29.31-1.08 1.05-1.08 2.56s1.1 2.97 1.26 3.18c.15.2 2.17 3.3 5.25 4.63.73.31 1.3.5 1.75.64.73.23 1.4.2 1.93.12.59-.09 1.86-.76 2.12-1.49.26-.73.26-1.36.18-1.49-.08-.13-.28-.2-.6-.36Z" />
+      </svg>
+      <span className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap bg-noir px-3 py-2 text-xs font-semibold text-ivory opacity-0 transition-opacity group-hover:opacity-100 sm:block">
+        Fale connosco
+      </span>
+    </a>
+  );
+}

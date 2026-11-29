@@ -1,0 +1,240 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum ProjectStatus {
+  EM_PROJECTO
+  EM_EXECUCAO
+  CONCLUIDO
+}
+
+enum RequestStatus {
+  NOVO
+  EM_ANALISE
+  RESPONDIDO
+  ARQUIVADO
+}
+
+enum RequestSource {
+  ORCAMENTO
+  CONTACTO
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(EDITOR)
+  active       Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+/// Ficheiros públicos (imagens e vídeos) usados no website.
+model Media {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  filename  String
+  mimeType  String
+  size      Int
+  width     Int?
+  height    Int?
+  alt       String   @default("")
+  isDemo    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  projectCovers   Project[]         @relation("ProjectCover")
+  projectImages   ProjectImage[]
+  services        Service[]
+  materials       Material[]
+  settingsHero    SiteSettings[]    @relation("HeroImage")
+  settingsHeroVid SiteSettings[]    @relation("HeroVideo")
+  settingsAbout   SiteSettings[]    @relation("AboutImage")
+}
+
+/// Configuração única da empresa e dos conteúdos fixos (id = 1).
+model SiteSettings {
+  id              Int      @id @default(1)
+  demoMode        Boolean  @default(true)
+  companyName     String
+  legalName       String   @default("")
+  tagline         String   @default("")
+  phone           String   @default("")
+  whatsapp        String   @default("")
+  email           String   @default("")
+  address         String   @default("")
+  city            String   @default("Luanda")
+  country         String   @default("Angola")
+  mapsQuery       String   @default("")
+  openingHours    String   @default("")
+  instagram       String   @default("")
+  linkedin        String   @default("")
+  facebook        String   @default("")
+
+  heroTitle       String
+  heroSubtitle    String
+  heroImageId     String?
+  heroImage       Media?   @relation("HeroImage", fields: [heroImageId], references: [id], onDelete: SetNull)
+  heroVideoId     String?
+  heroVideo       Media?   @relation("HeroVideo", fields: [heroVideoId], references: [id], onDelete: SetNull)
+
+  aboutTitle      String   @default("")
+  aboutIntro      String   @default("")
+  philosophy      String   @default("")
+  mission         String   @default("")
+  vision          String   @default("")
+  values          String   @default("")
+  aboutImageId    String?
+  aboutImage      Media?   @relation("AboutImage", fields: [aboutImageId], references: [id], onDelete: SetNull)
+
+  seoTitle        String   @default("")
+  seoDescription  String   @default("")
+  seoKeywords     String   @default("")
+
+  updatedAt       DateTime @updatedAt
+}
+
+model Stat {
+  id     String  @id @default(cuid())
+  label  String
+  value  String
+  isDemo Boolean @default(true)
+  order  Int     @default(0)
+}
+
+model ProcessStep {
+  id          String @id @default(cuid())
+  title       String
+  description String
+  order       Int    @default(0)
+}
+
+model Material {
+  id          String  @id @default(cuid())
+  title       String
+  description String
+  imageId     String?
+  image       Media?  @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  order       Int     @default(0)
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  summary     String
+  description String
+  highlights  String   @default("")
+  imageId     String?
+  image       Media?   @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  order       Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  order    Int       @default(0)
+  projects Project[]
+}
+
+model Project {
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  title          String
+  location       String
+  categoryId     String
+  category       Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  summary        String
+  description    String
+  status         ProjectStatus  @default(CONCLUIDO)
+  year           Int?
+  area           String         @default("")
+  scope          String         @default("")
+  coverId        String?
+  cover          Media?         @relation("ProjectCover", fields: [coverId], references: [id], onDelete: SetNull)
+  images         ProjectImage[]
+  featured       Boolean        @default(false)
+  published      Boolean        @default(true)
+  isDemo         Boolean        @default(false)
+  order          Int            @default(0)
+  seoTitle       String         @default("")
+  seoDescription String         @default("")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([published, categoryId])
+}
+
+model ProjectImage {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  mediaId   String
+  media     Media   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  caption   String  @default("")
+  order     Int     @default(0)
+
+  @@index([projectId, order])
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  author    String
+  role      String   @default("")
+  company   String   @default("")
+  quote     String
+  project   String   @default("")
+  published Boolean  @default(false)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model QuoteRequest {
+  id          String            @id @default(cuid())
+  reference   String            @unique
+  source      RequestSource     @default(ORCAMENTO)
+  status      RequestStatus     @default(NOVO)
+  name        String
+  phone       String
+  email       String
+  serviceType String
+  workType    String            @default("")
+  location    String
+  area        String            @default("")
+  budget      String            @default("")
+  description String
+  notes       String            @default("")
+  ip          String            @default("")
+  attachments QuoteAttachment[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([status, createdAt])
+}
+
+/// Anexos enviados pelos clientes. Guardados fora da área pública.
+model QuoteAttachment {
+  id        String       @id @default(cuid())
+  requestId String
+  request   QuoteRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  key       String       @unique
+  filename  String
+  mimeType  String
+  size      Int
+}

@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-ivory text-noir font-sans antialiased; }
+  h1, h2, h3, h4 { text-wrap: balance; }
+  ::selection { @apply bg-gold text-noir; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-gold; }
+}
+
+@layer components {
+  .container-site { @apply mx-auto w-full max-w-site px-5 sm:px-8 lg:px-12; }
+  .label { @apply text-[0.7rem] font-semibold uppercase tracking-label; }
+  .btn { @apply inline-flex items-center justify-center gap-3 px-7 py-4 text-[0.78rem] font-semibold uppercase tracking-[0.18em] transition-colors duration-500 ease-cinematic; }
+  .btn-gold { @apply btn bg-gold text-noir hover:bg-ivory; }
+  .btn-dark { @apply btn bg-noir text-ivory hover:bg-gold hover:text-noir; }
+  .btn-outline-light { @apply btn border border-ivory/40 text-ivory hover:border-gold hover:bg-gold hover:text-noir; }
+  .btn-outline-dark { @apply btn border border-noir/25 text-noir hover:border-noir hover:bg-noir hover:text-ivory; }
+  .link-line { @apply relative inline-flex items-center gap-2 pb-1 text-[0.75rem] font-semibold uppercase tracking-[0.18em] after:absolute after:bottom-0 after:left-0 after:h-px after:w-full after:origin-left after:bg-current after:transition-transform after:duration-500 hover:after:scale-x-50; }
+  .demo-tag { @apply inline-flex items-center gap-1.5 border border-gold/60 bg-ivory/90 px-2 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-gold-dark; }
+  .prose-site p + p { @apply mt-5; }
+
+  /* Painel */
+  .adm-input { @apply w-full border border-line bg-white px-3 py-2.5 text-sm text-noir outline-none transition focus:border-noir; }
+  .adm-label { @apply mb-1.5 block text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-ash-dark; }
+  .adm-card { @apply border border-line bg-white p-5 sm:p-6; }
+  .adm-btn { @apply inline-flex items-center justify-center gap-2 bg-noir px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-ivory transition hover:bg-gold hover:text-noir disabled:opacity-50; }
+  .adm-btn-ghost { @apply inline-flex items-center justify-center gap-2 border border-line bg-white px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-noir transition hover:border-noir; }
+  .adm-btn-danger { @apply inline-flex items-center justify-center gap-2 border border-red-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-red-700 transition hover:bg-red-50; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
