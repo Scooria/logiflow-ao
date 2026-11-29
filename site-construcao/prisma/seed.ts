@@ -44,7 +44,12 @@ async function photo(name: string, alt: string) {
 }
 
 async function video(name: string, alt: string) {
-  const data = await fs.readFile(path.join(ASSETS, `${name}.mp4`));
+  const file = path.join(ASSETS, `${name}.mp4`);
+  if (!(await fs.access(file).then(() => true, () => false))) {
+    console.warn(`Vídeo ${name}.mp4 em falta: a página inicial usa a fotografia.`);
+    return null;
+  }
+  const data = await fs.readFile(file);
   const key = `seed/${name}-${crypto.randomBytes(4).toString("hex")}.mp4`;
   await putFile(key, data);
   return db.media.create({ data: { key, filename: `${name}.mp4`, mimeType: "video/mp4", size: data.length, alt } });
@@ -80,6 +85,12 @@ async function main() {
     console.log("Conteúdos já carregados. Use SEED_RESET=1 para os voltar a carregar.");
     return;
   }
+  // Confirma que todas as fotografias existem antes de substituir os conteúdos actuais.
+  const source = await fs.readFile(__filename, "utf8");
+  const names = [...new Set([...source.matchAll(/(?:photo\(|\[\[?)"([a-z0-9-]+)"/g)].map((m) => m[1]))];
+  const missing = [];
+  for (const n of names) if (!(await fs.access(path.join(ASSETS, `${n}.jpg`)).then(() => true, () => false))) missing.push(n);
+  if (missing.length) throw new Error(`Fotografias em falta em prisma/assets: ${missing.join(", ")}`);
   if (existing) await wipeContent();
   console.log("A carregar os conteúdos da Mais Conforto…");
 
@@ -105,7 +116,7 @@ async function main() {
     heroTitle: "Transformamos espaços. Criamos ambientes.",
     heroSubtitle: "Interiores e construção de alto padrão em Luanda: cozinhas, closets, casas de banho, mobiliário por medida, cortinados e remodelações.",
     heroImageId: hero.id,
-    heroVideoId: heroVideo.id,
+    heroVideoId: heroVideo?.id ?? null,
     aboutTitle: "Interiores e construção com rigor técnico e prazos cumpridos.",
     aboutIntro: "A Mais Conforto Eng. e Construção, Lda. é uma empresa angolana especializada em soluções de interiores e construção, com sede em Luanda. Atuamos em projetos residenciais e corporativos em toda a capital, aliando qualidade de materiais, rigor técnico e prazos cumpridos.",
     philosophy: "Cada espaço começa com uma visita ao local e uma medição rigorosa. A partir daí, desenhamos e produzimos por medida: cozinhas, closets, roupeiros, móveis de TV, cortinados e casas de banho completas.\n\nAntes da execução, apresentamos renders 3D para validar o conceito e aprovar os acabamentos. A mesma equipa técnica instala, ajusta e acompanha a obra até à verificação final de qualidade.",

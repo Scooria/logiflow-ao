@@ -6,3 +6,6 @@ storage/
 .env.local
 *.tsbuildinfo
 next-env.d.ts
+
+# O vídeo da página inicial faz parte dos conteúdos iniciais
+!prisma/assets/*.mp4
