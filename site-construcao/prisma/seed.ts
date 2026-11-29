@@ -15,6 +15,13 @@ import { promises as fs } from "fs";
 import sharp from "sharp";
 
 const CONTENT_VERSION = 2;
+
+/** Pessoas de contacto da empresa: Função | Nome | Telefone. */
+const CONTACT_PEOPLE = [
+  "Director Técnico | Leandro Marcolino | +244 927 473 824",
+  "Director Comercial | Victor Costa | +244 924 617 950",
+  "Director de Marketing | Frederico Carvalho | +244 923 320 992",
+];
 const db = new PrismaClient();
 const ROOT = path.resolve(process.env.UPLOAD_DIR || "./storage");
 const ASSETS = path.join(__dirname, "assets");
@@ -66,6 +73,16 @@ async function ensureAdmin() {
   if (generated) console.log(`Palavra-passe gerada (guarde-a e altere-a no primeiro acesso): ${password}\n`);
 }
 
+/** Acrescenta pessoas de contacto novas sem apagar nem alterar as que foram editadas no painel. */
+async function addMissingContacts(current: string) {
+  const lines = current.split("\n").map((l) => l.trim()).filter(Boolean);
+  const names = lines.map((l) => (l.split("|")[1] ?? "").trim().toLowerCase());
+  const missing = CONTACT_PEOPLE.filter((c) => !names.includes(c.split("|")[1].trim().toLowerCase()));
+  if (!missing.length) return;
+  await db.siteSettings.update({ where: { id: 1 }, data: { contactPeople: [...lines, ...missing].join("\n") } });
+  console.log(`Contactos acrescentados: ${missing.map((m) => m.split("|")[1].trim()).join(", ")}`);
+}
+
 async function wipeContent() {
   const old = await db.media.findMany({ where: { OR: [{ isDemo: true }, { key: { startsWith: "seed/" } }, { key: { startsWith: "demo/" } }] } });
   await db.$transaction([
@@ -82,6 +99,7 @@ async function main() {
   await ensureAdmin();
   const existing = await db.siteSettings.findUnique({ where: { id: 1 } });
   if (existing && existing.seedVersion >= CONTENT_VERSION && !process.env.SEED_RESET) {
+    await addMissingContacts(existing.contactPeople);
     console.log("Conteúdos já carregados. Use SEED_RESET=1 para os voltar a carregar.");
     return;
   }
@@ -112,7 +130,7 @@ async function main() {
     country: "Angola",
     mapsQuery: "Kilamba, Luanda, Angola",
     openingHours: "Segunda a sábado, por marcação",
-    contactPeople: "Director Técnico | Leandro Marcolino | +244 927 473 824\nDirector Comercial | Victor Costa | +244 924 617 950",
+    contactPeople: CONTACT_PEOPLE.join("\n"),
     heroTitle: "Transformamos espaços. Criamos ambientes.",
     heroSubtitle: "Interiores e construção de alto padrão em Luanda: cozinhas, closets, casas de banho, mobiliário por medida, cortinados e remodelações.",
     heroImageId: hero.id,
