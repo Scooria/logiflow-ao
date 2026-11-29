@@ -65,16 +65,27 @@ export function Gallery({ images, title }: { images: Img[]; title: string }) {
             </div>
             <div className="relative flex-1">
               <AnimatePresence mode="wait">
-                <motion.div key={current.id} className="absolute inset-0 mx-4 sm:mx-20" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
+                <motion.div key={current.id} className="absolute inset-0 mx-4 cursor-grab active:cursor-grabbing sm:mx-20"
+                  drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.35}
+                  onDragEnd={(_, info) => { if (info.offset.x < -80) go(1); else if (info.offset.x > 80) go(-1); }}
+                  initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
                   <Image src={mediaUrl(current.key)} alt={current.alt || title} fill sizes="100vw" className="rounded-2xl object-contain" />
                 </motion.div>
               </AnimatePresence>
               <button type="button" onClick={() => go(-1)} className="glass-dark absolute left-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full hover:text-gold-light sm:left-5" aria-label="Imagem anterior"><ChevronLeft /></button>
               <button type="button" onClick={() => go(1)} className="glass-dark absolute right-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full hover:text-gold-light sm:right-5" aria-label="Imagem seguinte"><ChevronRight /></button>
             </div>
-            <p className="min-h-[56px] px-5 py-4 text-center text-sm text-ivory/70">
+            <p className="px-5 pt-3 text-center text-sm text-ivory/75">
               {current.caption}{current.isDemo && " · Imagem demonstrativa"}
             </p>
+            <div className="flex justify-center gap-2 overflow-x-auto px-5 py-4">
+              {images.map((img, i) => (
+                <button key={img.id} type="button" onClick={() => setIndex(i)} aria-label={`Ver imagem ${i + 1}`}
+                  className={cn("relative h-14 w-20 shrink-0 overflow-hidden rounded-xl transition-all", i === index ? "ring-2 ring-white" : "opacity-50 hover:opacity-90")}>
+                  <Image src={mediaUrl(img.key)} alt="" fill sizes="80px" className="object-cover" />
+                </button>
+              ))}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

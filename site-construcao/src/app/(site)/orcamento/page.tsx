@@ -16,8 +16,8 @@ const NEXT = [
   ["Aprovação", "Com a sua confirmação, damos início à produção por medida."],
 ];
 
-export default async function OrcamentoPage({ searchParams }: { searchParams: Promise<{ servico?: string }> }) {
-  const [{ servico }, services] = await Promise.all([searchParams, getServices()]);
+export default async function OrcamentoPage({ searchParams }: { searchParams: Promise<{ servico?: string; descricao?: string }> }) {
+  const [{ servico, descricao }, services] = await Promise.all([searchParams, getServices()]);
   const titles = services.map((s) => s.title);
   const preset = titles.find((t) => t === servico);
   return (
@@ -25,7 +25,7 @@ export default async function OrcamentoPage({ searchParams }: { searchParams: Pr
       <PageHero eyebrow="Pedido de orçamento" title="Conte-nos o que pretende construir." intro="Quanto mais detalhe nos der, mais rigoroso será o orçamento. O pedido demora cerca de três minutos." crumbs={[{ href: "/orcamento", label: "Orçamento" }]} />
       <section className="py-20 sm:py-28">
         <div className="container-site grid gap-16 lg:grid-cols-[1.6fr_1fr] lg:gap-24">
-          <Reveal><QuoteForm variant="ORCAMENTO" services={titles} defaultService={preset} /></Reveal>
+          <Reveal><QuoteForm variant="ORCAMENTO" services={titles} defaultService={preset} defaultDescription={descricao?.slice(0, 1500)} /></Reveal>
           <Reveal delay={0.1}>
             <aside className="rounded-4xl bg-noir p-8 text-ivory-50 sm:p-10 lg:sticky lg:top-28">
               <p className="label text-gold-light">O que acontece a seguir</p>

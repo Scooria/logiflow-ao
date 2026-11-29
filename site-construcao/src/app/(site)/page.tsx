@@ -10,6 +10,7 @@ import { CtaBand } from "@/components/site/CtaBand";
 import { ScrollWords } from "@/components/site/ScrollWords";
 import { HorizontalGallery } from "@/components/site/HorizontalGallery";
 import { Construction3D } from "@/components/site/Construction3D";
+import { MediaImage } from "@/components/site/MediaImage";
 import { getMaterials, getProcess, getProjects, getServices, getSettings, getStats, getTestimonials } from "@/lib/content";
 import { cn, lines } from "@/lib/utils";
 import Link from "next/link";
@@ -69,6 +70,19 @@ export default async function HomePage() {
             ))}
           </ul>
         </div>
+      </section>
+
+      <section className="px-3 py-10 sm:px-5">
+        <Reveal className="relative mx-auto max-w-[1400px] overflow-hidden rounded-5xl">
+          {s.heroImage && <MediaImage media={s.heroImage} sizes="100vw" className="absolute inset-0 !rounded-none" imgClassName="scale-105 blur-[2px]" showDemo={false} />}
+          <div className="absolute inset-0 bg-gradient-to-r from-noir/75 via-noir/45 to-transparent" aria-hidden />
+          <div className="relative px-6 py-20 text-ivory-50 sm:px-14 sm:py-28">
+            <p className="label text-gold-light">Novo · Configurador 3D</p>
+            <h2 className="headline mt-4 max-w-2xl text-4xl sm:text-6xl">Desenhe a sua cozinha em 3D.</h2>
+            <p className="mt-5 max-w-lg text-lg text-ivory/80">Escolha frentes, bancada, pavimento e iluminação, rode a cozinha à sua volta e peça o orçamento com a sua configuração.</p>
+            <Link href="/configurador" className="btn mt-9 bg-ivory-50 text-noir hover:bg-gold-light">Abrir o configurador</Link>
+          </div>
+        </Reveal>
       </section>
 
       <Construction3D />

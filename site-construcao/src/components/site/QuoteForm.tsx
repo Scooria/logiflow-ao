@@ -10,7 +10,7 @@ type Errors = Partial<Record<string, string>>;
 const MAX_BYTES = 10 * 1024 * 1024;
 const ACCEPT = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
-export function QuoteForm({ variant, services, defaultService }: { variant: "ORCAMENTO" | "CONTACTO"; services: string[]; defaultService?: string }) {
+export function QuoteForm({ variant, services, defaultService, defaultDescription }: { variant: "ORCAMENTO" | "CONTACTO"; services: string[]; defaultService?: string; defaultDescription?: string }) {
   const full = variant === "ORCAMENTO";
   const formRef = useRef<HTMLFormElement>(null);
   const [files, setFiles] = useState<File[]>([]);
@@ -176,7 +176,7 @@ export function QuoteForm({ variant, services, defaultService }: { variant: "ORC
       )}
       <div className="sm:col-span-2">
         <label htmlFor="description" className={lab}>Descrição do projecto *</label>
-        <textarea id="description" name="description" rows={5} placeholder="O que pretende construir ou renovar, prazos desejados e o que é mais importante para si." className={cn(field, "resize-y")} {...aria("description")} />
+        <textarea id="description" name="description" rows={5} defaultValue={defaultDescription} placeholder="O que pretende construir ou renovar, prazos desejados e o que é mais importante para si." className={cn(field, "resize-y")} {...aria("description")} />
         {err("description")}
       </div>
 

@@ -7,6 +7,7 @@ import { GlassPointer } from "@/components/site/GlassPointer";
 import { JsonLd } from "@/components/site/JsonLd";
 import { getServices, getSettings } from "@/lib/content";
 import { organizationJsonLd } from "@/lib/seo";
+import { lines } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Header companyName={s.companyName} tagline={s.tagline} />
       <main id="conteudo">{children}</main>
       <Footer s={s} services={services} />
-      <WhatsAppButton number={s.whatsapp} company={s.companyName} />
+      <WhatsAppButton number={s.whatsapp} company={s.companyName}
+        people={lines(s.contactPeople).map((l) => { const [role = "", name = "", phone = ""] = l.split("|").map((x) => x.trim()); return { role, name, phone }; })} />
       <GlassPointer />
       <JsonLd data={organizationJsonLd(s)} />
     </>

@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     db.service.findMany({ where: { published: true }, select: { slug: true, updatedAt: true } }),
     db.category.findMany({ select: { slug: true } }),
   ]);
-  const fixed = ["", "/sobre", "/servicos", "/projectos", "/processo", "/materiais", "/testemunhos", "/contactos", "/orcamento"];
+  const fixed = ["", "/sobre", "/servicos", "/projectos", "/processo", "/materiais", "/testemunhos", "/contactos", "/orcamento", "/configurador"];
   return [
     ...fixed.map((p) => ({ url: absolute(p || "/"), changeFrequency: "monthly" as const, priority: p === "" ? 1 : 0.8 })),
     ...cats.map((c) => ({ url: absolute(`/projectos?categoria=${c.slug}`), changeFrequency: "monthly" as const, priority: 0.6 })),
