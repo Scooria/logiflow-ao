@@ -22,6 +22,8 @@ Website institucional de alto padrão com painel de gestão (CMS) para uma empre
 | Política de privacidade (texto-base a rever por jurista) | `/privacidade` |
 | Painel de gestão | `/admin` |
 
+**Experiência 3D com scroll:** na página inicial, a secção “Veja a obra ganhar forma” mostra uma moradia em 3D (three.js) a ser construída à medida que se desce a página: terreno, fundações, estrutura, envolvente, acabamentos e entrega. O modelo só é carregado no navegador e quando necessário; sem WebGL, a secção mostra as seis etapas em texto.
+
 Também incluídos: botão flutuante de WhatsApp, menu responsivo, transições entre páginas, `sitemap.xml`, `robots.txt`, imagem Open Graph, dados estruturados (GeneralContractor, Service, CreativeWork, HowTo, BreadcrumbList) e títulos/descrições por página.
 
 ## Painel de gestão (`/admin`)
@@ -69,6 +71,10 @@ docker compose --profile seed run --rm seed   # só na primeira instalação
 
 A imagem aplica as migrações no arranque. Imagens e anexos ficam no volume `storage`; faça cópias de segurança desse volume e da base de dados.
 
+### Render (plano gratuito)
+
+O ficheiro `render.yaml` desta pasta cria um serviço web e uma base de dados PostgreSQL em Frankfurt. Como o disco do plano gratuito é apagado a cada reinício, usa `STORAGE_DRIVER=db` (imagens e anexos na base de dados). Defina `ADMIN_PASSWORD` no painel do Render. A base de dados gratuita do Render expira ao fim de 30 dias; para produção, mude para planos pagos.
+
 ### Servidor próprio (VPS)
 
 ```bash
@@ -89,7 +95,7 @@ Coloque um proxy HTTPS (Nginx, Caddy) à frente. O cookie de sessão é `Secure`
 - Anexos dos clientes guardados fora da área pública e servidos apenas a utilizadores autenticados.
 - Cabeçalhos de segurança (HSTS, nosniff, frame options, referrer policy); o painel não é indexado.
 
-**Limites conhecidos:** o limitador de pedidos é em memória (adequado a um servidor; com vários, usar Redis). O armazenamento é em disco; para S3 ou equivalente, substitua as funções de `src/lib/storage.ts`.
+**Limites conhecidos:** o limitador de pedidos é em memória (adequado a um servidor; com vários, usar Redis). O armazenamento é em disco (`STORAGE_DRIVER=disk`) ou na base de dados (`STORAGE_DRIVER=db`); para S3 ou equivalente, substitua as funções de `src/lib/storage.ts`.
 
 ## Notificações por email
 
