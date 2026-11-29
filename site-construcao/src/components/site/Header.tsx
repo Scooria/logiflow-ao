@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Logo } from "./Logo";
 
 const NAV = [
-  { href: "/sobre", label: "Sobre Nós" },
+  { href: "/sobre", label: "Sobre" },
   { href: "/servicos", label: "Serviços" },
   { href: "/projectos", label: "Projectos" },
   { href: "/processo", label: "Processo" },
@@ -15,86 +16,73 @@ const NAV = [
   { href: "/contactos", label: "Contactos" },
 ];
 
-export function Header({ companyName, tagline }: { companyName: string; tagline: string }) {
+export function Header({ companyName }: { companyName: string; tagline: string }) {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const overHero = pathname === "/" && !scrolled;
+  const [hidden, setHidden] = useState(false);
+  const { scrollY } = useScroll();
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setHidden(y > 400 && y > prev + 4 && !open);
+    if (y < prev - 4) setHidden(false);
+  });
   useEffect(() => setOpen(false), [pathname]);
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-  }, [open]);
+  useEffect(() => { document.body.style.overflow = open ? "hidden" : ""; }, [open]);
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-40 transition-colors duration-700 ease-cinematic",
-        overHero ? "-mb-[84px] bg-transparent text-ivory" : "border-b border-line bg-ivory/95 text-noir backdrop-blur",
-      )}
-    >
-      <div className="container-site flex h-[84px] items-center justify-between gap-6">
-        <Link href="/" className="group flex flex-col leading-none" aria-label={`${companyName}, página inicial`}>
-          <span className="font-display text-[1.7rem] font-medium uppercase tracking-[0.28em]">{companyName}</span>
-          <span className={cn("mt-1.5 text-[0.55rem] font-semibold uppercase tracking-[0.3em]", overHero ? "text-ivory/70" : "text-ash-dark")}>
-            {tagline}
-          </span>
-        </Link>
-        <nav aria-label="Principal" className="hidden items-center gap-8 lg:flex">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              className={cn(
-                "text-[0.74rem] font-semibold uppercase tracking-[0.16em] transition-colors hover:text-gold",
-                pathname.startsWith(n.href) && "text-gold",
-              )}
-            >
-              {n.label}
-            </Link>
-          ))}
-          <Link href="/orcamento" className={overHero ? "btn-outline-light !px-5 !py-3" : "btn-dark !px-5 !py-3"}>
-            Solicitar Orçamento
+    <>
+      <motion.header
+        className="fixed inset-x-0 top-3 z-50 px-3 sm:top-4"
+        animate={{ y: hidden ? -110 : 0 }}
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <div className="glass glass-refract mx-auto flex h-[60px] max-w-[1100px] items-center justify-between gap-4 rounded-full pl-2 pr-2 sm:pl-3">
+          <Link href="/" className="flex items-center gap-2.5 rounded-full py-1 pr-3" aria-label={`${companyName}, página inicial`}>
+            <Logo className="h-11 w-11" />
+            <span className="hidden text-[0.95rem] font-semibold tracking-tight sm:block">{companyName}</span>
           </Link>
-        </nav>
-        <button
-          type="button"
-          className="inline-flex h-11 w-11 items-center justify-center lg:hidden"
-          aria-label={open ? "Fechar menu" : "Abrir menu"}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? <X size={24} /> : <Menu size={24} />}
-        </button>
-      </div>
+          <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
+            {NAV.map((n) => {
+              const active = pathname.startsWith(n.href);
+              return (
+                <Link key={n.href} href={n.href}
+                  className={cn("relative rounded-full px-4 py-2 text-[0.88rem] font-medium transition-colors", active ? "text-noir" : "text-noir/65 hover:text-noir")}>
+                  {active && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-white/70 shadow-[inset_0_1px_0_#fff,0_4px_14px_-6px_rgba(60,45,20,0.3)]" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
+                  {n.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="flex items-center gap-2">
+            <Link href="/orcamento" className="hidden rounded-full bg-noir px-5 py-2.5 text-[0.85rem] font-medium text-ivory-50 transition-colors hover:bg-gold-dark sm:inline-flex">
+              Pedir orçamento
+            </Link>
+            <button type="button" className="glass inline-flex h-11 w-11 items-center justify-center rounded-full lg:hidden"
+              aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+              {open ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+        </div>
+      </motion.header>
+
       <AnimatePresence>
         {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
-            className="fixed inset-x-0 bottom-0 top-[84px] z-40 overflow-y-auto bg-noir text-ivory lg:hidden"
-          >
-            <nav aria-label="Menu móvel" className="container-site flex flex-col py-8">
+          <motion.div className="fixed inset-0 z-40 bg-ivory/60 backdrop-blur-2xl lg:hidden"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
+            <nav aria-label="Menu móvel" className="flex h-full flex-col justify-center px-8 pt-20">
               {[{ href: "/", label: "Início" }, ...NAV].map((n, i) => (
-                <motion.div key={n.href} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i, duration: 0.5 }}>
-                  <Link href={n.href} className="block border-b border-ivory/10 py-4 font-display text-3xl font-light">
-                    {n.label}
-                  </Link>
+                <motion.div key={n.href} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * i, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
+                  <Link href={n.href} className="block py-2.5 text-4xl font-semibold tracking-tight text-noir">{n.label}</Link>
                 </motion.div>
               ))}
-              <Link href="/orcamento" className="btn-gold mt-8">Solicitar Orçamento</Link>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
+                <Link href="/orcamento" className="btn-dark mt-8 w-full">Pedir orçamento</Link>
+              </motion.div>
             </nav>
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </>
   );
 }

@@ -1,24 +1,27 @@
 import Link from "next/link";
 import type { ProcessStep } from "@prisma/client";
-import { Reveal } from "./Reveal";
 
-export function ProcessSteps({ steps, tone = "dark" }: { steps: ProcessStep[]; tone?: "dark" | "light" }) {
-  const dark = tone === "dark";
+/** Etapas em cartões que se empilham ao descer a página. */
+export function ProcessSteps({ steps }: { steps: ProcessStep[]; tone?: "dark" | "light" }) {
   return (
-    <ol className="grid gap-px sm:grid-cols-2 lg:grid-cols-4">
+    <ol className="relative">
       {steps.map((s, i) => (
-        <Reveal as="li" key={s.id} delay={(i % 4) * 0.08} className={dark ? "bg-noir-800 p-8" : "border border-line bg-white p-8"}>
-          <p className="font-display text-5xl font-light text-gold">{String(i + 1).padStart(2, "0")}</p>
-          <h3 className={`mt-6 font-display text-2xl ${dark ? "text-ivory" : "text-noir"}`}>{s.title}</h3>
-          <p className={`mt-3 text-sm leading-relaxed ${dark ? "text-ivory/65" : "text-ash-dark"}`}>{s.description}</p>
-        </Reveal>
+        <li key={s.id} className="sticky mb-6" style={{ top: `${96 + i * 18}px` }}>
+          <div className="glass flex flex-col gap-6 rounded-5xl p-8 sm:flex-row sm:items-center sm:gap-12 sm:p-12">
+            <span className="headline text-gradient text-7xl sm:text-8xl">{String(i + 1).padStart(2, "0")}</span>
+            <div className="max-w-xl">
+              <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">{s.title}</h3>
+              <p className="mt-3 text-lg leading-relaxed text-ash-dark">{s.description}</p>
+            </div>
+          </div>
+        </li>
       ))}
-      {dark && steps.length % 4 !== 0 && (
-        <Reveal as="li" delay={0.2} className="flex flex-col justify-between bg-gold p-8 text-noir">
-          <p className="font-display text-3xl leading-tight">Pronto para começar pela consulta inicial?</p>
-          <Link href="/orcamento" className="link-line mt-8 self-start">Solicitar Orçamento</Link>
-        </Reveal>
-      )}
+      <li className="sticky" style={{ top: `${96 + steps.length * 18}px` }}>
+        <div className="flex flex-col items-start justify-between gap-6 rounded-5xl bg-noir p-8 text-ivory-50 sm:flex-row sm:items-center sm:p-12">
+          <p className="max-w-lg text-2xl font-semibold tracking-tight sm:text-3xl">Comece pela visita ao local. Medimos, avaliamos e propomos.</p>
+          <Link href="/orcamento" className="btn shrink-0 bg-ivory-50 text-noir hover:bg-gold-light">Marcar visita</Link>
+        </div>
+      </li>
     </ol>
   );
 }

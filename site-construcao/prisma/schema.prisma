@@ -79,6 +79,10 @@ model SiteSettings {
   country         String   @default("Angola")
   mapsQuery       String   @default("")
   openingHours    String   @default("")
+  /// Uma pessoa por linha: Função | Nome | Telefone
+  contactPeople   String   @default("")
+  /// Versão dos conteúdos iniciais carregados pelo seed
+  seedVersion     Int      @default(0)
   instagram       String   @default("")
   linkedin        String   @default("")
   facebook        String   @default("")

@@ -1,30 +1,26 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { Service, Media } from "@prisma/client";
+import { cn } from "@/lib/utils";
 import { MediaImage } from "./MediaImage";
+import { Tilt } from "./Tilt";
 
-export function ServiceCard({ s }: { s: Service & { image: Media | null } }) {
+export function ServiceCard({ s, className, tall }: { s: Service & { image: Media | null }; className?: string; tall?: boolean }) {
   return (
-    <Link href={`/servicos/${s.slug}`} className="group relative block overflow-hidden bg-noir text-ivory">
-      <MediaImage
-        media={s.image}
-        alt={s.image?.alt || s.title}
-        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-        className="aspect-[4/5]"
-        imgClassName="opacity-80 transition-all duration-[1400ms] ease-cinematic group-hover:scale-105 group-hover:opacity-60"
-        showDemo={false}
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-noir via-noir/30 to-transparent" aria-hidden />
-      <div className="absolute inset-x-0 bottom-0 p-7">
-        <h3 className="font-display text-3xl leading-tight">{s.title}</h3>
-        <p className="mt-3 max-h-0 overflow-hidden text-sm leading-relaxed text-ivory/75 opacity-0 transition-all duration-700 ease-cinematic group-hover:max-h-40 group-hover:opacity-100 group-focus-visible:max-h-40 group-focus-visible:opacity-100">
-          {s.summary}
-        </p>
-        <span className="mt-5 inline-flex items-center gap-2 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-gold">
-          Saber mais <ArrowUpRight size={14} />
-        </span>
-      </div>
-      {s.image?.isDemo && <span className="demo-tag absolute left-4 top-4">Imagem demonstrativa</span>}
-    </Link>
+    <Tilt className={cn("h-full rounded-4xl", className)} max={5}>
+      <Link href={`/servicos/${s.slug}`} className="group relative block h-full overflow-hidden rounded-4xl">
+        <MediaImage media={s.image} alt={s.image?.alt || s.title} sizes="(min-width: 1024px) 50vw, 100vw" showDemo={false}
+          className={cn("h-full w-full !rounded-none", tall ? "min-h-[420px] lg:min-h-[560px]" : "min-h-[320px]")}
+          imgClassName="transition-transform duration-[1600ms] ease-cinematic group-hover:scale-[1.07]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-noir/55 via-noir/5 to-transparent" aria-hidden />
+        <div className="glass absolute inset-x-3 bottom-3 rounded-3xl p-5">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{s.title}</h3>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-noir text-ivory-50 transition-transform duration-500 group-hover:rotate-45"><ArrowUpRight size={16} /></span>
+          </div>
+          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-noir/75">{s.summary}</p>
+        </div>
+      </Link>
+    </Tilt>
   );
 }

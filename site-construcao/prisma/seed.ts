@@ -1,7 +1,10 @@
 /**
- * Carrega os conteúdos demonstrativos e cria o primeiro administrador.
- * Uso: npm run db:seed          (só carrega se a base de dados estiver vazia)
- *      SEED_RESET=1 npm run db:seed   (apaga conteúdos e volta a carregar; não toca em pedidos nem utilizadores)
+ * Conteúdos iniciais da Mais Conforto (a partir do portfólio da empresa) e primeiro administrador.
+ *
+ * Uso: npm run db:seed
+ *  - carrega os conteúdos se a base de dados estiver vazia ou tiver uma versão anterior dos conteúdos;
+ *  - depois disso não volta a mexer nos conteúdos editados no painel.
+ * SEED_RESET=1 npm run db:seed  força o recarregamento (não apaga pedidos, utilizadores nem testemunhos).
  */
 import "dotenv/config";
 import { PrismaClient, type ProjectStatus } from "@prisma/client";
@@ -10,35 +13,42 @@ import crypto from "crypto";
 import path from "path";
 import { promises as fs } from "fs";
 import sharp from "sharp";
-import { villaSvg, buildingSvg, interiorSvg, blueprintSvg, glassSvg, textureJpeg, svgToJpeg } from "./demo-images";
 
+const CONTENT_VERSION = 2;
 const db = new PrismaClient();
 const ROOT = path.resolve(process.env.UPLOAD_DIR || "./storage");
+const ASSETS = path.join(__dirname, "assets");
+const useDb = process.env.STORAGE_DRIVER === "db";
 
-async function storeDemo(jpeg: Buffer, name: string, alt: string) {
-  const out = await sharp(jpeg).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
-  const key = `demo/${crypto.randomBytes(8).toString("hex")}.webp`;
-  if (process.env.STORAGE_DRIVER === "db") {
-    await db.storedFile.create({ data: { key: `public/${key}`, area: "public", data: new Uint8Array(out.data) } });
+async function putFile(key: string, data: Buffer) {
+  if (useDb) {
+    await db.storedFile.upsert({ where: { key: `public/${key}` }, create: { key: `public/${key}`, area: "public", data: new Uint8Array(data) }, update: { data: new Uint8Array(data) } });
   } else {
     const full = path.join(ROOT, "public", key);
     await fs.mkdir(path.dirname(full), { recursive: true });
-    await fs.writeFile(full, out.data);
+    await fs.writeFile(full, data);
   }
-  return db.media.create({
-    data: { key, filename: `${name}.webp`, mimeType: "image/webp", size: out.info.size, width: out.info.width, height: out.info.height, alt, isDemo: true },
-  });
 }
-const svg = (s: string, name: string, alt: string) => svgToJpeg(s).then((b) => storeDemo(b, name, alt));
 
-const ROOMS = {
-  living: { wall: "#E6DED2", floor: "#8A6A4E", accent: "#CBBBA4", kind: "living" as const },
-  livingDark: { wall: "#2E2B28", floor: "#5B4636", accent: "#8C7A66", kind: "living" as const },
-  kitchen: { wall: "#E9E4DC", floor: "#B7AA98", accent: "#3A3633", kind: "kitchen" as const },
-  kitchenWood: { wall: "#DCD3C6", floor: "#9C8169", accent: "#6B4A33", kind: "kitchen" as const },
-  bath: { wall: "#D9D2C6", floor: "#CFC6B8", accent: "#2F2C2A", kind: "bath" as const },
-  office: { wall: "#E4E0D9", floor: "#6F5A47", accent: "#2A2725", kind: "office" as const },
-};
+const cache = new Map<string, { id: string }>();
+/** Regista uma fotografia da pasta assets (convertida para WebP, sem metadados). */
+async function photo(name: string, alt: string) {
+  if (cache.has(name)) return cache.get(name)!;
+  const src = await fs.readFile(path.join(ASSETS, `${name}.jpg`));
+  const out = await sharp(src).rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true }).webp({ quality: 84 }).toBuffer({ resolveWithObject: true });
+  const key = `seed/${name}-${crypto.randomBytes(4).toString("hex")}.webp`;
+  await putFile(key, out.data);
+  const m = await db.media.create({ data: { key, filename: `${name}.webp`, mimeType: "image/webp", size: out.info.size, width: out.info.width, height: out.info.height, alt } });
+  cache.set(name, m);
+  return m;
+}
+
+async function video(name: string, alt: string) {
+  const data = await fs.readFile(path.join(ASSETS, `${name}.mp4`));
+  const key = `seed/${name}-${crypto.randomBytes(4).toString("hex")}.mp4`;
+  await putFile(key, data);
+  return db.media.create({ data: { key, filename: `${name}.mp4`, mimeType: "video/mp4", size: data.length, alt } });
+}
 
 async function ensureAdmin() {
   const email = (process.env.ADMIN_EMAIL || "admin@example.com").toLowerCase();
@@ -51,190 +61,218 @@ async function ensureAdmin() {
   if (generated) console.log(`Palavra-passe gerada (guarde-a e altere-a no primeiro acesso): ${password}\n`);
 }
 
+async function wipeContent() {
+  const old = await db.media.findMany({ where: { OR: [{ isDemo: true }, { key: { startsWith: "seed/" } }, { key: { startsWith: "demo/" } }] } });
+  await db.$transaction([
+    db.siteSettings.updateMany({ data: { heroImageId: null, heroVideoId: null, aboutImageId: null } }),
+    db.projectImage.deleteMany(), db.project.deleteMany(), db.category.deleteMany(), db.service.deleteMany(),
+    db.material.deleteMany(), db.stat.deleteMany(), db.processStep.deleteMany(),
+    db.media.deleteMany({ where: { id: { in: old.map((m) => m.id) } } }),
+  ]);
+  if (useDb) await db.storedFile.deleteMany({ where: { OR: old.map((m) => ({ key: `public/${m.key}` })) } });
+  else for (const m of old) await fs.rm(path.join(ROOT, "public", m.key), { force: true });
+}
+
 async function main() {
   await ensureAdmin();
-  const exists = await db.siteSettings.findUnique({ where: { id: 1 } });
-  if (exists && !process.env.SEED_RESET) {
-    console.log("Conteúdos já existem. Use SEED_RESET=1 para voltar a carregar os conteúdos demonstrativos.");
+  const existing = await db.siteSettings.findUnique({ where: { id: 1 } });
+  if (existing && existing.seedVersion >= CONTENT_VERSION && !process.env.SEED_RESET) {
+    console.log("Conteúdos já carregados. Use SEED_RESET=1 para os voltar a carregar.");
     return;
   }
-  if (exists) {
-    await db.$transaction([
-      db.projectImage.deleteMany(), db.project.deleteMany(), db.category.deleteMany(), db.service.deleteMany(),
-      db.material.deleteMany(), db.stat.deleteMany(), db.processStep.deleteMany(), db.testimonial.deleteMany(),
-      db.siteSettings.deleteMany(), db.media.deleteMany({ where: { isDemo: true } }),
-    ]);
-    await fs.rm(path.join(ROOT, "public", "demo"), { recursive: true, force: true });
-    await db.storedFile.deleteMany({ where: { key: { startsWith: "public/demo/" } } });
-  }
+  if (existing) await wipeContent();
+  console.log("A carregar os conteúdos da Mais Conforto…");
 
-  console.log("A gerar imagens demonstrativas…");
-  const hero = await storeDemo(await svgToJpeg(villaSvg(3, 2400, 1400)), "hero-moradia", "Moradia contemporânea ao entardecer, com piscina");
-  const about = await svg(interiorSvg(12, ROOMS.livingDark), "sobre-interior", "Sala de estar com iluminação indirecta e grandes vãos envidraçados");
+  const hero = await photo("cozinha-azul-alto-brilho", "Cozinha por medida em lacado azul alto-brilho, com bancada em pedra e iluminação embutida");
+  const heroVideo = await video("parede-tv-ripado", "Parede de TV em ripado e lacado branco, executada pela Mais Conforto");
+  const about = await photo("hall-espelho-retroiluminado", "Hall de entrada com espelho em meia-lua retroiluminado e consola suspensa");
 
-  /* ---------- Empresa ---------- */
-  await db.siteSettings.create({
-    data: {
-      id: 1, demoMode: true,
-      companyName: "Aresta",
-      legalName: "",
-      tagline: "Construção & Interiores",
-      phone: "+244 000 000 000",
-      whatsapp: "+244 000 000 000",
-      email: "geral@example.com",
-      address: "Morada a definir",
-      city: "Luanda", country: "Angola",
-      mapsQuery: "Luanda, Angola",
-      openingHours: "Segunda a sexta, 8h00 às 17h30",
-      heroTitle: "Construímos espaços. Criamos experiências.",
-      heroSubtitle: "Excelência em construção civil, reabilitação e acabamentos de interiores de alto padrão.",
-      heroImageId: hero.id,
-      aboutTitle: "Rigor técnico ao serviço de espaços excepcionais.",
-      aboutIntro: "Somos uma empresa de construção civil e acabamentos de interiores dedicada a obras de alto padrão. Reunimos engenharia, arquitectura e equipas especializadas para entregar cada projecto com qualidade, no prazo acordado.",
-      philosophy: "Acreditamos que uma obra bem feita se reconhece nos pormenores: no alinhamento de uma junta, no acabamento de uma aresta, na forma como a luz atravessa um espaço.\n\nPor isso acompanhamos cada projecto de perto, da preparação do terreno à entrega das chaves, com um responsável único e uma comunicação transparente com o cliente.",
-      mission: "Construir e transformar espaços com excelência técnica, cumprindo prazos e superando as expectativas de quem confia em nós.",
-      vision: "Ser a referência em Angola em construção e acabamentos de alto padrão, reconhecida pelo rigor, pela inovação e pela confiança dos clientes.",
-      values: "Compromisso com a qualidade\nRigor na execução\nCumprimento de prazos\nExcelência nos materiais\nAtenção aos detalhes\nSoluções personalizadas",
-      aboutImageId: about.id,
-      seoTitle: "Construção civil e acabamentos de alto padrão em Angola",
-      seoDescription: "Empresa de construção civil em Angola: moradias de luxo em Luanda, obras de raiz, remodelação de apartamentos, acabamentos de luxo e design de interiores.",
-      seoKeywords: "empresa de construção civil em Angola, construção de moradias em Luanda, obras de alto padrão, remodelação de apartamentos, acabamentos de luxo, design de interiores em Angola, empresa de construção e reabilitação",
-    },
-  });
+  const settings = {
+    demoMode: false,
+    seedVersion: CONTENT_VERSION,
+    companyName: "Mais Conforto",
+    legalName: "Mais Conforto Eng. e Construção, Lda.",
+    tagline: "Eng. e Construção",
+    phone: "+244 927 473 824",
+    whatsapp: "+244 927 473 824",
+    email: "",
+    address: "Kilamba, Quadra 14",
+    city: "Luanda",
+    country: "Angola",
+    mapsQuery: "Kilamba, Luanda, Angola",
+    openingHours: "Segunda a sábado, por marcação",
+    contactPeople: "Director Técnico | Leandro Marcolino | +244 927 473 824\nDirector Comercial | Victor Costa | +244 924 617 950",
+    heroTitle: "Transformamos espaços. Criamos ambientes.",
+    heroSubtitle: "Interiores e construção de alto padrão em Luanda: cozinhas, closets, casas de banho, mobiliário por medida, cortinados e remodelações.",
+    heroImageId: hero.id,
+    heroVideoId: heroVideo.id,
+    aboutTitle: "Interiores e construção com rigor técnico e prazos cumpridos.",
+    aboutIntro: "A Mais Conforto Eng. e Construção, Lda. é uma empresa angolana especializada em soluções de interiores e construção, com sede em Luanda. Atuamos em projetos residenciais e corporativos em toda a capital, aliando qualidade de materiais, rigor técnico e prazos cumpridos.",
+    philosophy: "Cada espaço começa com uma visita ao local e uma medição rigorosa. A partir daí, desenhamos e produzimos por medida: cozinhas, closets, roupeiros, móveis de TV, cortinados e casas de banho completas.\n\nAntes da execução, apresentamos renders 3D para validar o conceito e aprovar os acabamentos. A mesma equipa técnica instala, ajusta e acompanha a obra até à verificação final de qualidade.",
+    mission: "Oferecer soluções integradas de interiores e construção que superem as expectativas dos clientes.",
+    vision: "Ser a referência de excelência em interiores e construção em Angola.",
+    values: "Qualidade\nRigor\nPontualidade\nTransparência\nInovação\nAcompanhamento após a entrega",
+    aboutImageId: about.id,
+    seoTitle: "Mais Conforto · Interiores e construção em Luanda",
+    seoDescription: "Cozinhas, closets, casas de banho, móveis por medida, cortinados e remodelações em Luanda. Mais Conforto Eng. e Construção, Lda., Kilamba.",
+    seoKeywords: "empresa de construção civil em Angola, construção e remodelação em Luanda, cozinhas por medida Luanda, closets Luanda, casas de banho, cortinados Luanda, acabamentos de luxo, design de interiores em Angola, Kilamba",
+  };
+  if (existing) await db.siteSettings.update({ where: { id: 1 }, data: settings });
+  else await db.siteSettings.create({ data: { id: 1, ...settings } });
 
-  /* ---------- Indicadores (demonstrativos) ---------- */
   await db.stat.createMany({
     data: [
-      { label: "Anos de experiência", value: "15+", order: 0 },
-      { label: "Projectos concluídos", value: "120+", order: 1 },
-      { label: "Clientes satisfeitos", value: "98%", order: 2 },
-      { label: "Metros quadrados construídos", value: "85 000", order: 3 },
-    ].map((s) => ({ ...s, isDemo: true })),
+      { label: "Projetos concluídos", value: "+50", order: 0 },
+      { label: "Anos de experiência", value: "+5", order: 1 },
+      { label: "Compromisso", value: "100%", order: 2 },
+      { label: "Área de atuação", value: "Luanda", order: 3 },
+    ].map((s) => ({ ...s, isDemo: false })),
   });
 
-  /* ---------- Processo ---------- */
   await db.processStep.createMany({
     data: [
-      ["Consulta inicial", "Reunião para conhecer o cliente, o terreno ou o imóvel e as primeiras ideias para o projecto."],
-      ["Levantamento das necessidades", "Visita técnica, medições e definição do programa, do nível de acabamentos e do orçamento-alvo."],
-      ["Planeamento e orçamento", "Mapa de quantidades, orçamento detalhado por capítulos e cronograma de execução."],
-      ["Projecto e aprovação", "Desenvolvimento do projecto de arquitectura e especialidades, escolha de materiais e aprovação final."],
-      ["Execução da obra", "Construção com um director de obra dedicado e relatórios regulares de progresso."],
-      ["Controlo de qualidade", "Inspecções em cada fase, ensaios técnicos e verificação final dos acabamentos."],
-      ["Entrega final", "Entrega das chaves, dossier técnico da obra, garantias e acompanhamento pós-venda."],
+      ["Visita e levantamento", "Deslocamo-nos ao local para uma medição rigorosa e avaliação do espaço."],
+      ["Proposta personalizada", "Proposta detalhada com especificações, valores e prazo definido, com render 3D sempre que necessário."],
+      ["Aprovação e adjudicação", "O cliente confirma com o sinal (60 a 75%) e damos início à produção."],
+      ["Produção e fornecimento", "Materiais seleccionados e confeccionados por medida."],
+      ["Montagem e instalação", "A equipa técnica instala com todos os ajustes e acabamentos."],
+      ["Entrega e acompanhamento", "Obra entregue com verificação final de qualidade."],
     ].map(([title, description], order) => ({ title, description, order })),
   });
 
-  /* ---------- Serviços ---------- */
-  const services: Array<{ slug: string; title: string; summary: string; description: string; highlights: string; img: () => Promise<{ id: string }> }> = [
-    { slug: "construcao-civil", title: "Construção Civil", summary: "Construção de imóveis residenciais, comerciais e institucionais, com gestão integral da obra.",
-      description: "Executamos edifícios residenciais, comerciais e institucionais com equipas próprias e parceiros certificados.\n\nCoordenamos todas as especialidades, da estrutura às instalações, com planeamento rigoroso e controlo permanente de custos e prazos.",
-      highlights: "Estruturas em betão armado e metálicas\nCoordenação de todas as especialidades\nPlaneamento e controlo de custos\nCumprimento das normas técnicas em vigor", img: () => svg(buildingSvg(21), "servico-construcao", "Edifício em altura ao entardecer") },
-    { slug: "obras-de-raiz", title: "Obras de Raiz", summary: "Desenvolvimento e execução de projectos desde a preparação do terreno até à entrega.",
-      description: "Acompanhamos o cliente desde o terreno vazio: estudos geotécnicos, licenciamento, fundações, estrutura e acabamentos.\n\nUm único interlocutor responde por toda a obra, garantindo que o resultado final corresponde ao projecto aprovado.",
-      highlights: "Preparação e movimentação de terras\nFundações e estrutura\nApoio ao licenciamento\nEntrega chave na mão", img: () => svg(villaSvg(31), "servico-raiz", "Moradia contemporânea de dois pisos") },
-    { slug: "remodelacao-e-reabilitacao", title: "Remodelação e Reabilitação", summary: "Transformação e modernização de espaços existentes, com o mínimo de impacto para quem os habita.",
-      description: "Renovamos moradias, apartamentos e espaços comerciais, preservando o que tem valor e modernizando redes, isolamentos e acabamentos.\n\nPlaneamos cada intervenção para reduzir ruído, poeira e tempo de obra, incluindo em edifícios habitados.",
-      highlights: "Reabilitação estrutural\nRenovação de redes eléctricas e de águas\nIsolamento térmico e acústico\nObra em edifícios habitados", img: () => svg(interiorSvg(41, ROOMS.living), "servico-remodelacao", "Sala renovada com pavimento em madeira") },
-    { slug: "acabamentos-de-alto-padrao", title: "Acabamentos de Alto Padrão", summary: "Execução de acabamentos premium, com materiais seleccionados e atenção ao detalhe.",
-      description: "Aplicamos pedra natural, madeiras nobres, estuques decorativos e revestimentos especiais com tolerâncias apertadas e mão-de-obra especializada.\n\nCada material é aprovado em amostra antes da aplicação.",
-      highlights: "Pedra natural e mármores\nEstuques e tectos falsos com iluminação integrada\nRevestimentos especiais\nAmostras aprovadas antes da aplicação", img: () => textureJpeg({ kind: "marble", base: [238, 234, 228], vein: [120, 110, 100], seed: 7, angle: 0.8, sharp: 12 }).then((b) => storeDemo(b, "servico-acabamentos", "Mármore branco com veios cinzentos")) },
-    { slug: "design-de-interiores", title: "Design de Interiores", summary: "Criação de ambientes elegantes, funcionais e personalizados.",
-      description: "Desenvolvemos o projecto de interiores em conjunto com o cliente: distribuição, iluminação, materiais, mobiliário e decoração.\n\nComo também executamos a obra, o desenho chega ao espaço sem perdas pelo caminho.",
-      highlights: "Projecto de interiores e iluminação\nSelecção de materiais e mobiliário\nVisualizações 3D\nAcompanhamento até à decoração final", img: () => svg(interiorSvg(51, ROOMS.livingDark), "servico-interiores", "Sala de estar com tons escuros e iluminação quente") },
-    { slug: "carpintaria-e-mobiliario", title: "Carpintaria e Mobiliário", summary: "Mobiliário por medida, roupeiros, cozinhas e painéis decorativos.",
-      description: "Desenhamos e produzimos carpintaria por medida em madeiras maciças, folheados e lacados.\n\nCozinhas, roupeiros, portas, painéis e mobiliário são montados por equipas próprias, com ferragens de gama alta.",
-      highlights: "Cozinhas por medida\nRoupeiros e closets\nPainéis decorativos e portas\nFerragens de gama alta", img: () => svg(interiorSvg(61, ROOMS.kitchenWood), "servico-carpintaria", "Cozinha com frentes em madeira") },
-    { slug: "instalacoes-tecnicas", title: "Instalações Técnicas", summary: "Instalações eléctricas, canalização, climatização e sistemas complementares.",
-      description: "Projectamos e executamos as redes técnicas de edifícios e habitações: electricidade, águas e esgotos, climatização, segurança e domótica.\n\nTodas as instalações são testadas e documentadas antes da entrega.",
-      highlights: "Instalações eléctricas e iluminação\nCanalização e redes de esgotos\nClimatização e ventilação\nDomótica, segurança e redes de dados", img: () => svg(blueprintSvg(71), "servico-instalacoes", "Desenho técnico de instalações") },
-    { slug: "pavimentos-e-revestimentos", title: "Pavimentos e Revestimentos", summary: "Aplicação de pavimentos e revestimentos em pedra, porcelanato, madeira e microcimento.",
-      description: "Aplicamos pavimentos e revestimentos interiores e exteriores com preparação adequada das bases e juntas executadas ao milímetro.",
-      highlights: "Porcelanato de grande formato\nSoalho em madeira maciça\nMicrocimento\nPedra natural em interiores e exteriores", img: () => textureJpeg({ kind: "wood", base: [150, 110, 76], dark: [86, 58, 38], seed: 9 }).then((b) => storeDemo(b, "servico-pavimentos", "Soalho em madeira de carvalho")) },
-    { slug: "pintura-e-decoracao", title: "Pintura e Decoração", summary: "Pintura interior e exterior, papéis de parede e acabamentos decorativos.",
-      description: "Pintura com tintas de qualidade superior, preparação cuidada das superfícies e acabamentos decorativos como estuque veneziano, papel de parede e efeitos especiais.",
-      highlights: "Pintura interior e exterior\nEstuque veneziano\nPapel de parede\nTratamento de fachadas", img: () => svg(interiorSvg(81, ROOMS.bath), "servico-pintura", "Casa de banho com paredes em tons neutros") },
-    { slug: "gestao-e-fiscalizacao-de-obras", title: "Gestão e Fiscalização de Obras", summary: "Gestão de projecto, fiscalização técnica e controlo de custos, prazos e qualidade.",
-      description: "Representamos o dono de obra junto de projectistas e empreiteiros, verificando a conformidade técnica, os custos e os prazos em cada fase.",
-      highlights: "Fiscalização técnica\nControlo de custos e prazos\nGestão de projectistas e empreiteiros\nRelatórios periódicos ao cliente", img: () => svg(blueprintSvg(91), "servico-fiscalizacao", "Planta técnica de um edifício") },
+  /* ---------- Serviços (portfólio, página 3) ---------- */
+  const services = [
+    { slug: "cortinas-e-texteis", title: "Cortinas & Têxteis", img: ["cortinas-sala-linho", "Cortinados em linho e voil numa sala com tecto iluminado"],
+      summary: "Confecção sob medida e montagem de cortinas em linho, blackout, voil e double face, com calha de puxar, varão ou motorização.",
+      description: "Confeccionamos cortinados sob medida para salas, quartos, salas de jantar com pé-direito duplo e escritórios.\n\nTrabalhamos tecidos em linho 75%, blackout, voil e double face, com sistemas de calha de puxar, varão e motorização, para ambientes residenciais e corporativos.",
+      highlights: "Linho 75%, blackout, voil e double face\nCalha de puxar, varão e motorização\nEstores verticais para escritórios\nMedição, confecção e montagem" },
+    { slug: "moveis-e-tv-racks", title: "Móveis & TV Racks", img: ["tv-rack-led", "Móvel de TV suspenso com painel iluminado por LED"],
+      summary: "Closets, roupeiros, estantes, TV racks e unidades iluminadas por medida, em alto-brilho, lacagem mate e folha de madeira.",
+      description: "Desenhamos e produzimos mobiliário por medida que integra arrumação, iluminação e equipamentos.\n\nParedes de TV com ripado, estantes com LED, secretárias, mesas de cabeceira e mobiliário comercial, com acabamentos em alto-brilho, lacagem mate e folha de madeira.",
+      highlights: "Paredes de TV com ripado e LED\nEstantes e escritórios por medida\nAcabamentos alto-brilho, lacado mate e folha de madeira\nMobiliário comercial e expositores" },
+    { slug: "cozinhas", title: "Cozinhas", img: ["cozinha-azul-alto-brilho", "Cozinha em lacado azul alto-brilho com bancada em pedra"],
+      summary: "Projeto e instalação de cozinhas completas: armários em MDF, planos em quartzo ou granito, eletrodomésticos integrados e iluminação.",
+      description: "Do levantamento ao último puxador, projetamos e instalamos cozinhas completas à medida de cada espaço.\n\nArmários em MDF com acabamentos lacados ou alto-brilho, bancadas em quartzo ou granito, ilhas, eletrodomésticos integrados e iluminação embutida.",
+      highlights: "Armários em MDF lacado e alto-brilho\nPlanos em quartzo ou granito\nEletrodomésticos integrados\nIluminação de bancada e tecto" },
+    { slug: "closets-e-walk-in-closets", title: "Closets & Walk-in", img: ["roupeiro-iluminado-2", "Roupeiro por medida em folha de madeira com iluminação LED"],
+      summary: "Walk-in closets, roupeiros embutidos e módulos de arrumação personalizados com iluminação LED integrada.",
+      description: "Criamos closets e roupeiros que aproveitam cada centímetro: walk-in closets em corredor, roupeiros embutidos com portas de correr em espelho ou vidro, sapateiras e gavetões.\n\nA iluminação LED integrada valoriza o interior e facilita o dia-a-dia.",
+      highlights: "Walk-in closets\nRoupeiros embutidos e portas de correr\nSapateiras, gavetões e módulos personalizados\nIluminação LED integrada" },
+    { slug: "wc-e-casas-de-banho", title: "WC & Casas de Banho", img: ["wc-marmore-duche", "Casa de banho em porcelânico efeito mármore com resguardo em vidro"],
+      summary: "Revestimento completo em pedra natural ou porcelânico, instalação sanitária, boxes de vidro, tectos falsos e iluminação de design.",
+      description: "Executamos casas de banho completas, da canalização ao último acabamento.\n\nRevestimentos em pedra natural ou porcelânico de grande formato, louças suspensas, resguardos em vidro, nichos iluminados, tectos falsos e iluminação de design.",
+      highlights: "Pedra natural e porcelânico de grande formato\nInstalação sanitária e louças suspensas\nBoxes e resguardos em vidro\nNichos iluminados e tectos falsos" },
+    { slug: "construcao-e-remodelacao", title: "Construção & Remodelação", img: ["corredor-iluminacao-linear", "Corredor com tecto falso e iluminação linear embutida"],
+      summary: "Obras civis e de acabamento: pladur, tectos falsos, pavimentos, escadas em vidro e granito, portas e pintura geral.",
+      description: "Realizamos obras de construção e remodelação em habitações, escritórios e espaços comerciais.\n\nPladur e tectos falsos com iluminação linear, pavimentos, escadas em vidro e granito, divisórias em ripado, portas, montras em vidro e pintura geral, com fiscalização permanente.",
+      highlights: "Pladur e tectos falsos com iluminação\nPavimentos e revestimentos\nEscadas em vidro e granito\nPortas, divisórias e pintura geral" },
   ];
   for (const [order, s] of services.entries()) {
-    const image = await s.img();
-    await db.service.create({ data: { slug: s.slug, title: s.title, summary: s.summary, description: s.description, highlights: s.highlights, order, imageId: image.id } });
+    const m = await photo(s.img[0], s.img[1]);
+    await db.service.create({ data: { slug: s.slug, title: s.title, summary: s.summary, description: s.description, highlights: s.highlights, order, imageId: m.id } });
   }
 
-  /* ---------- Materiais ---------- */
+  /* ---------- Materiais e acabamentos ---------- */
   const materials = [
-    { title: "Mármore e pedras naturais", description: "Mármores, granitos, travertinos e quartzitos seleccionados chapa a chapa, para pavimentos, bancadas e paredes de destaque.",
-      img: () => textureJpeg({ kind: "marble", base: [30, 30, 32], vein: [225, 222, 216], seed: 23, angle: -0.6, sharp: 22 }).then((b) => storeDemo(b, "material-marmore", "Mármore negro com veios brancos")) },
-    { title: "Porcelanatos premium", description: "Porcelanatos de grande formato, com aspecto de pedra, cimento ou madeira, resistentes e de fácil manutenção.",
-      img: () => textureJpeg({ kind: "porcelain", base: [214, 208, 199], dark: [160, 152, 140], seed: 33 }).then((b) => storeDemo(b, "material-porcelanato", "Porcelanato de grande formato")) },
-    { title: "Madeiras nobres", description: "Carvalho, nogueira e madeiras tropicais certificadas, em soalhos, revestimentos e mobiliário por medida.",
-      img: () => textureJpeg({ kind: "wood", base: [120, 80, 52], dark: [60, 38, 22], seed: 43 }).then((b) => storeDemo(b, "material-madeira", "Madeira de nogueira")) },
-    { title: "Vidros e alumínios", description: "Caixilharias de alto desempenho térmico e acústico, vidros duplos e laminados, fachadas envidraçadas.",
-      img: () => svg(glassSvg(53), "material-vidro", "Fachada em vidro e alumínio") },
-    { title: "Iluminação arquitectónica", description: "Projecto de iluminação com luz indirecta, focos embutidos e controlo de cenários para valorizar cada espaço.",
-      img: () => svg(glassSvg(63, true), "material-iluminacao", "Iluminação arquitectónica com focos embutidos") },
-    { title: "Metais e acessórios de luxo", description: "Torneiras, ferragens e acessórios em latão, bronze e aço inox escovado, de marcas de referência.",
-      img: () => textureJpeg({ kind: "brushed", base: [186, 152, 92], seed: 73 }).then((b) => storeDemo(b, "material-metais", "Latão escovado")) },
+    ["Pedra e porcelânico", "Porcelânico de grande formato com efeito mármore e pedra natural em pavimentos, paredes e bancadas.", "wc-pedra-natural", "Casa de banho com parede em pedra natural"],
+    ["Lacados alto-brilho", "Frentes lacadas em alto-brilho e mate, em cores à escolha, para cozinhas, roupeiros e móveis.", "tv-rack-lacado-branco-1", "Móvel de TV em lacado branco alto-brilho"],
+    ["Madeiras e folheados", "Folha de madeira natural e ripados que dão calor a estantes, roupeiros e divisórias.", "divisoria-ripado-1", "Divisória em ripado de madeira"],
+    ["Vidro e espelhos", "Resguardos, escadas, montras e espelhos retroiluminados por medida.", "escada-vidro-granito", "Escada com guarda em vidro e degraus em granito"],
+    ["Iluminação LED", "Perfis lineares, sancas e iluminação integrada em móveis, nichos e tectos falsos.", "tecto-falso-iluminacao", "Tecto falso com perfis de iluminação linear"],
+    ["Têxteis", "Linho 75%, blackout, voil e double face, com calhas, varões e motorização.", "cortinas-voil-janelas", "Cortinados em voil com iluminação embutida no tecto"],
   ];
-  for (const [order, m] of materials.entries()) {
-    const image = await m.img();
-    await db.material.create({ data: { title: m.title, description: m.description, order, imageId: image.id } });
+  for (const [order, [title, description, img, alt]] of materials.entries()) {
+    const m = await photo(img, alt);
+    await db.material.create({ data: { title, description, order, imageId: m.id } });
   }
 
-  /* ---------- Categorias ---------- */
-  const catNames = ["Moradias de luxo", "Edifícios comerciais", "Construção residencial", "Remodelações", "Interiores", "Acabamentos"];
+  /* ---------- Categorias (os serviços da empresa) ---------- */
+  const catList = ["Cozinhas", "Casas de Banho", "Móveis & TV Racks", "Closets", "Cortinas & Têxteis", "Construção & Remodelação", "Corporativo"];
   const cats: Record<string, string> = {};
-  for (const [order, name] of catNames.entries()) {
-    const slug = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  for (const [order, name] of catList.entries()) {
+    const slug = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, "e").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     cats[name] = (await db.category.create({ data: { name, slug, order } })).id;
   }
 
-  /* ---------- Projectos (demonstrativos) ---------- */
-  type Demo = { title: string; slug: string; location: string; cat: string; status: ProjectStatus; year: number; area: string; scope: string; featured: boolean; summary: string; images: Array<() => Promise<{ id: string }>> };
-  const projects: Demo[] = [
-    { title: "Moradia Contemporânea T5", slug: "moradia-contemporanea-t5", location: "Talatona, Luanda", cat: "Moradias de luxo", status: "CONCLUIDO", year: 2025, area: "650 m²", scope: "Construção de raiz e acabamentos", featured: true,
-      summary: "Moradia de dois pisos com piscina, grandes vãos envidraçados e acabamentos em pedra natural e madeira.",
-      images: [() => svg(villaSvg(101), "moradia-t5-capa", "Fachada da moradia ao entardecer"), () => svg(interiorSvg(102, ROOMS.living), "moradia-t5-sala", "Sala de estar"), () => svg(interiorSvg(103, ROOMS.kitchen), "moradia-t5-cozinha", "Cozinha com ilha central"), () => svg(interiorSvg(104, ROOMS.bath), "moradia-t5-banho", "Casa de banho principal")] },
-    { title: "Residência Miramar", slug: "residencia-miramar", location: "Miramar, Luanda", cat: "Moradias de luxo", status: "EM_EXECUCAO", year: 2026, area: "520 m²", scope: "Construção de raiz", featured: true,
-      summary: "Residência unifamiliar com vista sobre a baía, estrutura em betão aparente e terraços em consola.",
-      images: [() => svg(villaSvg(111), "miramar-capa", "Residência com terraços em consola"), () => svg(interiorSvg(112, ROOMS.livingDark), "miramar-sala", "Sala com vista para a baía"), () => svg(blueprintSvg(113), "miramar-planta", "Planta do piso térreo")] },
-    { title: "Edifício Comercial Avenida", slug: "edificio-comercial-avenida", location: "Ingombota, Luanda", cat: "Edifícios comerciais", status: "CONCLUIDO", year: 2024, area: "8 400 m²", scope: "Construção e fit-out de escritórios", featured: true,
-      summary: "Edifício de escritórios com fachada envidraçada, átrio de pé-direito duplo e pisos em open space.",
-      images: [() => svg(buildingSvg(121), "avenida-capa", "Fachada do edifício comercial"), () => svg(interiorSvg(122, ROOMS.office), "avenida-escritorio", "Piso de escritórios"), () => svg(glassSvg(123), "avenida-fachada", "Pormenor da fachada envidraçada")] },
-    { title: "Condomínio Residencial Camama", slug: "condominio-residencial-camama", location: "Camama, Luanda", cat: "Construção residencial", status: "EM_EXECUCAO", year: 2026, area: "12 000 m²", scope: "Construção de 48 apartamentos", featured: true,
-      summary: "Conjunto residencial de 48 apartamentos com áreas verdes, piscina comum e estacionamento subterrâneo.",
-      images: [() => svg(buildingSvg(131, true), "camama-capa", "Edifício residencial"), () => svg(interiorSvg(132, ROOMS.living), "camama-apartamento", "Sala de apartamento-modelo")] },
-    { title: "Remodelação Apartamento Ilha", slug: "remodelacao-apartamento-ilha", location: "Ilha de Luanda", cat: "Remodelações", status: "CONCLUIDO", year: 2025, area: "240 m²", scope: "Remodelação integral", featured: true,
-      summary: "Remodelação integral de um apartamento T4 virado ao mar, com novas redes, cozinha aberta e suite principal.",
-      images: [() => svg(interiorSvg(141, ROOMS.living), "ilha-capa", "Sala remodelada com vista mar"), () => svg(interiorSvg(142, ROOMS.kitchen), "ilha-cozinha", "Cozinha aberta"), () => svg(interiorSvg(143, ROOMS.bath), "ilha-banho", "Casa de banho da suite")] },
-    { title: "Penthouse Marginal", slug: "penthouse-marginal", location: "Marginal, Luanda", cat: "Interiores", status: "CONCLUIDO", year: 2025, area: "380 m²", scope: "Design de interiores e carpintaria", featured: false,
-      summary: "Projecto de interiores para uma penthouse, com carpintaria por medida em nogueira e iluminação cénica.",
-      images: [() => svg(interiorSvg(151, ROOMS.livingDark), "penthouse-capa", "Sala de estar da penthouse"), () => svg(interiorSvg(152, ROOMS.kitchenWood), "penthouse-cozinha", "Cozinha em nogueira"), () => svg(glassSvg(153, true), "penthouse-iluminacao", "Iluminação cénica")] },
-    { title: "Escritórios Torre Atlântico", slug: "escritorios-torre-atlantico", location: "Luanda", cat: "Acabamentos", status: "CONCLUIDO", year: 2024, area: "1 900 m²", scope: "Acabamentos e instalações técnicas", featured: false,
-      summary: "Acabamentos de três pisos de escritórios: pavimentos técnicos, tectos acústicos, divisórias em vidro e climatização.",
-      images: [() => svg(interiorSvg(161, ROOMS.office), "torre-capa", "Recepção dos escritórios"), () => svg(glassSvg(162), "torre-divisorias", "Divisórias em vidro")] },
-    { title: "Moradia Benfica", slug: "moradia-benfica", location: "Benfica, Luanda", cat: "Moradias de luxo", status: "EM_PROJECTO", year: 2026, area: "780 m²", scope: "Projecto e construção de raiz", featured: false,
-      summary: "Moradia térrea com pátio central, em fase de projecto de execução e licenciamento.",
-      images: [() => svg(blueprintSvg(171), "benfica-capa", "Planta da moradia com pátio central"), () => svg(villaSvg(172), "benfica-alcado", "Estudo de alçado")] },
+  /* ---------- Trabalhos realizados (portfólio, páginas 4 a 14) ---------- */
+  type P = { title: string; slug: string; cat: string; summary: string; scope: string; featured?: boolean; status?: ProjectStatus; images: Array<[string, string]> };
+  const projects: P[] = [
+    { title: "Cozinha em lacado azul alto-brilho", slug: "cozinha-lacado-azul-alto-brilho", cat: "Cozinhas", featured: true, scope: "Cozinha completa e revestimentos",
+      summary: "Cozinha linear com armários superiores e inferiores em lacado azul alto-brilho, frente de parede em pedra com veio escuro e pavimento em porcelânico efeito mármore.",
+      images: [["cozinha-azul-alto-brilho", "Cozinha em lacado azul alto-brilho com coluna de frigorífico embutida"]] },
+    { title: "Casa de banho em porcelânico efeito mármore", slug: "casa-de-banho-porcelanico-marmore", cat: "Casas de Banho", featured: true, scope: "Casa de banho completa",
+      summary: "Revestimento integral em porcelânico efeito mármore, resguardo fixo em vidro, torneiras pretas encastradas, nicho iluminado e sanca com luz indirecta.",
+      images: [["wc-marmore-duche", "Duche com resguardo em vidro e nicho iluminado"], ["wc-marmore-duche-2", "Vista geral da casa de banho em mármore"], ["wc-nicho-iluminado", "Casa de banho com móvel suspenso e nicho iluminado"], ["wc-suspenso", "Lavatório suspenso com espelho e iluminação"]] },
+    { title: "Parede de TV em ripado e lacado branco", slug: "parede-tv-ripado-lacado-branco", cat: "Móveis & TV Racks", featured: true, scope: "Mobiliário por medida",
+      summary: "Parede de TV com ripado vertical, painel em lacado branco alto-brilho, prateleira suspensa e móvel inferior com gavetas.",
+      images: [["tv-rack-lacado-branco-1", "Parede de TV em ripado e lacado branco"], ["tv-rack-lacado-branco-2", "Vista lateral da parede de TV junto à janela"], ["parede-tv-ripado-capa", "Pormenor do ripado e do painel alto-brilho"]] },
+    { title: "Hall de entrada com espelho retroiluminado", slug: "hall-espelho-retroiluminado", cat: "Móveis & TV Racks", featured: true, scope: "Mobiliário e iluminação",
+      summary: "Espelho em meia-lua com iluminação LED perimetral e consola suspensa em lacado branco com duas gavetas.",
+      images: [["hall-espelho-retroiluminado", "Espelho em meia-lua retroiluminado com consola suspensa"], ["hall-espelho-meia-lua", "Hall de entrada com o espelho iluminado"]] },
+    { title: "Casa de banho com revestimento efeito madeira", slug: "casa-de-banho-efeito-madeira", cat: "Casas de Banho", scope: "Remodelação de casa de banho",
+      summary: "Paredes em porcelânico efeito madeira, sanita suspensa, móvel de lavatório lacado com nicho em madeira e espelho de corpo inteiro.",
+      images: [["wc-efeito-madeira", "Casa de banho com paredes em porcelânico efeito madeira"], ["wc-pedra-natural", "Casa de banho com parede em pedra natural"]] },
+    { title: "Corredor com iluminação linear", slug: "corredor-iluminacao-linear", cat: "Construção & Remodelação", featured: true, scope: "Tectos falsos e iluminação",
+      summary: "Tecto falso em pladur com perfis de iluminação linear embutidos e projectores duplos orientáveis.",
+      images: [["corredor-iluminacao-linear", "Corredor com perfis de luz linear no tecto"], ["tecto-falso-iluminacao", "Tecto falso com iluminação linear e focos quadrados"]] },
+    { title: "Cozinhas brancas com ilha", slug: "cozinhas-brancas-com-ilha", cat: "Cozinhas", scope: "Cozinhas por medida",
+      summary: "Cozinhas em lacado branco com bancadas em granito e quartzo, ilhas centrais, colunas de fornos e iluminação embutida.",
+      images: [["cozinha-ilha-marmore", "Cozinha branca com ilha em pedra efeito mármore"], ["cozinha-ilha-branca", "Cozinha branca em L com ilha"], ["cozinha-branca-granito", "Cozinha branca com bancada em granito preto e coluna de fornos"]] },
+    { title: "Walk-in closets e roupeiros iluminados", slug: "walk-in-closets-e-roupeiros", cat: "Closets", featured: true, scope: "Closets por medida",
+      summary: "Walk-in closet em corredor, roupeiros embutidos em folha de madeira com portas de correr em vidro e espelho, sapateiras e iluminação LED.",
+      images: [["roupeiro-iluminado-2", "Roupeiro em folha de madeira com iluminação LED"], ["roupeiro-iluminado-1", "Roupeiro com portas de correr em vidro"], ["roupeiro-espelho", "Roupeiro com porta de correr em espelho"], ["walk-in-closet", "Walk-in closet em corredor"], ["closet-led", "Closet com prateleiras iluminadas e espelho oval"], ["closet-sapateira", "Closet com sapateira"], ["roupeiro-portas-correr", "Roupeiro de portas de correr em lacado branco"]] },
+    { title: "Estantes e escritórios com iluminação", slug: "estantes-e-escritorios", cat: "Móveis & TV Racks", scope: "Mobiliário por medida",
+      summary: "Estantes em lacado e folha de madeira com LED, escritório executivo e secretária com módulos suspensos.",
+      images: [["estante-folha-madeira-1", "Estante em lacado branco e folha de madeira com LED"], ["estante-folha-madeira-2", "Estante iluminada em folha de madeira"], ["escritorio-estante-iluminada", "Escritório executivo com estante iluminada"], ["secretaria-por-medida", "Secretária por medida com módulos suspensos"]] },
+    { title: "Móveis de TV com LED", slug: "moveis-tv-led", cat: "Móveis & TV Racks", scope: "Mobiliário por medida",
+      summary: "Painéis de TV com iluminação LED perimetral, ripados e estantes laterais em diferentes acabamentos.",
+      images: [["tv-rack-led", "Painel de TV com iluminação LED"], ["tv-rack-ripado-led", "Parede de TV com ripado iluminado"], ["tv-rack-estante", "Móvel de TV com estante lateral"], ["tv-rack-cinza", "Parede de TV em cinza com iluminação"]] },
+    { title: "Quarto em lacado creme", slug: "quarto-lacado-creme", cat: "Móveis & TV Racks", scope: "Mobiliário de quarto",
+      summary: "Mesas de cabeceira suspensas, cómoda e toucador em lacado creme, com tecto falso e iluminação embutida.",
+      images: [["quarto-mobiliario-creme", "Quarto com mobiliário em lacado creme"], ["quarto-mesa-cabeceira", "Mesa de cabeceira suspensa em lacado creme"]] },
+    { title: "Cortinados para salas e quartos", slug: "cortinados-salas-e-quartos", cat: "Cortinas & Têxteis", featured: true, scope: "Confecção e montagem",
+      summary: "Cortinados em linho e voil, blackout para quartos e cortinas de grande altura em salas de pé-direito duplo.",
+      images: [["cortinas-sala-linho", "Cortinados em linho e voil numa sala"], ["cortinas-voil-janelas", "Cortinas em voil com luz embutida"], ["cortinas-pe-direito-duplo", "Cortinados em sala de pé-direito duplo"], ["cortinas-sala-jantar", "Cortinados na sala de jantar"], ["cortinas-sala-mesa", "Cortinados numa sala de refeições"], ["cortinas-quarto", "Cortinas blackout num quarto"], ["cortinas-sala-bordeaux", "Cortinados com sanefa numa sala"], ["cortinas-quarto-papel", "Cortinas num quarto com papel de parede"], ["cortinas-montagem", "Montagem de cortinados"]] },
+    { title: "Estores verticais para escritório", slug: "estores-verticais-escritorio", cat: "Cortinas & Têxteis", scope: "Estores para escritório",
+      summary: "Estores verticais em lâminas brancas para uma sala de reuniões com fachada envidraçada.",
+      images: [["estores-verticais-2", "Estores verticais numa sala de reuniões"], ["estores-verticais-1", "Pormenor dos estores verticais"]] },
+    { title: "Escada em vidro e granito", slug: "escada-vidro-granito", cat: "Construção & Remodelação", scope: "Escada e arrumação",
+      summary: "Escada com degraus em granito preto, guarda em vidro com fixações em inox e arrumação por baixo dos degraus.",
+      images: [["escada-vidro-granito", "Escada em granito com guarda em vidro"]] },
+    { title: "Divisórias em ripado de madeira", slug: "divisorias-ripado-madeira", cat: "Construção & Remodelação", scope: "Divisórias e pavimentos",
+      summary: "Divisória em ripado de madeira com prateleira integrada, sobre pavimento flutuante.",
+      images: [["divisoria-ripado-1", "Divisória em ripado de madeira"], ["divisoria-ripado-2", "Montagem da divisória em ripado"], ["pavimento-flutuante", "Pavimento flutuante efeito madeira"]] },
+    { title: "Portas, montras e acabamentos", slug: "portas-montras-acabamentos", cat: "Construção & Remodelação", scope: "Portas e caixilharia",
+      summary: "Portas interiores lacadas e em madeira maciça e montras em vidro de grande formato.",
+      images: [["porta-madeira", "Porta em madeira maciça"], ["porta-lacada-branca", "Porta interior lacada a branco"], ["porta-corredor", "Porta interior num corredor"], ["montra-vidro-1", "Montra em vidro de grande formato"], ["montra-vidro-2", "Montra em vidro num espaço comercial"]] },
+    { title: "Loja com expositores em dourado", slug: "loja-expositores-dourados", cat: "Corporativo", scope: "Mobiliário comercial",
+      summary: "Expositores em estrutura dourada, bancos estofados e espelho de corpo inteiro para um espaço comercial.",
+      images: [["loja-expositores-dourados", "Loja com expositores em estrutura dourada"]] },
+    { title: "Stand para feira", slug: "stand-para-feira", cat: "Corporativo", scope: "Stand e eventos",
+      summary: "Projecto, produção e montagem de um stand para uma feira, com estrutura iluminada, balcões e ecrãs.",
+      images: [["stand-feira-3", "Stand concluído"], ["stand-feira-1", "Pormenor do stand"], ["stand-feira-2", "Montagem do stand"]] },
+    { title: "Sala de reuniões em visualização 3D", slug: "sala-reunioes-visualizacao-3d", cat: "Corporativo", status: "EM_PROJECTO", scope: "Projecto 3D",
+      summary: "Renders 3D apresentados ao cliente antes da execução, para validar o conceito e aprovar os acabamentos.",
+      images: [["render-sala-reunioes-1", "Render 3D da sala de reuniões"], ["render-sala-reunioes-2", "Render 3D com tecto curvo e candeeiros"], ["render-sala-reunioes-3", "Render 3D da mesa de reuniões"], ["projecto-planta", "Planta e maqueta do projecto"]] },
+    { title: "Obras em curso", slug: "obras-em-curso", cat: "Construção & Remodelação", status: "EM_EXECUCAO", scope: "Construção e fiscalização",
+      summary: "A nossa equipa em obra: montagem de portas, revestimentos, fachadas e fiscalização técnica.",
+      images: [["obra-montagem-porta", "Equipa a montar uma porta"], ["obra-fachada", "Trabalhos de fachada"], ["obra-fiscalizacao", "Fiscalização em obra"], ["obra-equipa", "Equipa Mais Conforto em obra"], ["obra-wc-em-curso", "Casa de banho em execução"]] },
   ];
 
   for (const [order, p] of projects.entries()) {
     const media = [];
-    for (const make of p.images) media.push(await make());
+    for (const [name, alt] of p.images) media.push(await photo(name, alt));
     await db.project.create({
       data: {
-        title: p.title, slug: p.slug, location: p.location, categoryId: cats[p.cat], status: p.status, year: p.year, area: p.area, scope: p.scope,
-        featured: p.featured, published: true, isDemo: true, order, summary: p.summary,
-        description: `${p.summary}\n\nEste é um projecto demonstrativo, criado para apresentar a estrutura do portfólio. Substitua-o no painel pelos projectos reais da empresa, com fotografias, localização e descrição oficiais.\n\nCada página de projecto apresenta a fotografia de capa, a ficha técnica, a descrição detalhada e uma galeria com visualização ampliada.`,
+        title: p.title, slug: p.slug, location: "Luanda", categoryId: cats[p.cat], status: p.status ?? "CONCLUIDO",
+        scope: p.scope, featured: !!p.featured, published: true, isDemo: false, order, summary: p.summary,
+        description: `${p.summary}\n\nTrabalho executado pela Mais Conforto Eng. e Construção, Lda., desde a visita e medição no local até à montagem e verificação final de qualidade.`,
         coverId: media[0].id,
-        images: { create: media.map((m, i) => ({ mediaId: m.id, order: i })) },
+        images: { create: media.map((m, i) => ({ mediaId: m.id, order: i, caption: p.images[i][1] })) },
       },
     });
   }
-
-  console.log("Conteúdos demonstrativos carregados.");
+  console.log(`Conteúdos carregados: ${services.length} serviços, ${projects.length} trabalhos, ${cache.size} fotografias.`);
 }
 
 main()

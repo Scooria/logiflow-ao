@@ -36,6 +36,7 @@ export default async function EmpresaPage({ searchParams }: { searchParams: Prom
           </div>
           <Field label="Localização no Google Maps" name="mapsQuery" defaultValue={s.mapsQuery} hint="Morada ou coordenadas (ex.: -8.9145, 13.1872)." />
           <Field label="Horário" name="openingHours" defaultValue={s.openingHours} placeholder="Seg. a Sex., 8h00 às 17h30" />
+          <TextArea label="Pessoas de contacto" name="contactPeople" rows={3} defaultValue={s.contactPeople} hint="Uma por linha: Função | Nome | Telefone" />
         </section>
         <section className="adm-card space-y-5">
           <p className="font-display text-xl">Redes sociais</p>

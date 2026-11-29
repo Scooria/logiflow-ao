@@ -29,11 +29,11 @@ export default async function ProjectosPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHero eyebrow="Portfólio" title="Projectos realizados." intro="Uma selecção de obras de construção, reabilitação e interiores. Cada projecto apresenta o âmbito, a localização e a galeria completa." crumbs={[{ href: "/projectos", label: "Projectos" }]} />
+      <PageHero eyebrow="Portfólio" title="Trabalhos realizados." intro="Cozinhas, casas de banho, closets, mobiliário, cortinados e obras executados pela Mais Conforto em Luanda." crumbs={[{ href: "/projectos", label: "Projectos" }]} />
       <section className="py-16 sm:py-24">
         <div className="container-site">
           <nav aria-label="Filtrar por categoria" className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-            <ul className="flex min-w-max gap-2 border-b border-line pb-6 sm:flex-wrap">
+            <ul className="glass inline-flex min-w-max gap-1 rounded-full p-1.5 sm:flex-wrap">
               {[{ slug: undefined, name: "Todos" }, ...cats].map((c) => {
                 const on = c.slug === active;
                 return (
@@ -42,8 +42,8 @@ export default async function ProjectosPage({ searchParams }: Props) {
                       href={c.slug ? `/projectos?categoria=${c.slug}` : "/projectos"}
                       scroll={false}
                       aria-current={on ? "page" : undefined}
-                      className={cn("inline-block border px-5 py-2.5 text-[0.7rem] font-semibold uppercase tracking-[0.16em] transition-colors",
-                        on ? "border-noir bg-noir text-ivory" : "border-line text-ash-dark hover:border-noir hover:text-noir")}
+                      className={cn("inline-block rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                        on ? "bg-noir text-ivory-50" : "text-noir/70 hover:bg-white/60 hover:text-noir")}
                     >
                       {c.name}
                     </Link>

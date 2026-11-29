@@ -7,7 +7,8 @@ import { Reveal } from "@/components/site/Reveal";
 import { JsonLd } from "@/components/site/JsonLd";
 import { getServices, getSettings } from "@/lib/content";
 import { breadcrumbJsonLd } from "@/lib/seo";
-import { digits } from "@/lib/utils";
+import { digits, lines } from "@/lib/utils";
+import { Users } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Contactos",
@@ -23,6 +24,10 @@ export default async function ContactosPage() {
     s.email && { icon: <Mail size={18} />, label: "E-mail", value: s.email, href: `mailto:${s.email}` },
     s.address && { icon: <MapPin size={18} />, label: "Morada", value: `${s.address}, ${s.city}, ${s.country}` },
     s.openingHours && { icon: <Clock size={18} />, label: "Horário", value: s.openingHours },
+    ...lines(s.contactPeople).map((l) => {
+      const [role, name, phone] = l.split("|").map((x) => x.trim());
+      return { icon: <Users size={18} />, label: role, value: phone ? `${name} · ${phone}` : name, href: phone ? `tel:+${digits(phone)}` : undefined };
+    }),
   ].filter(Boolean) as Array<{ icon: React.ReactNode; label: string; value: string; href?: string }>;
 
   return (
@@ -31,10 +36,10 @@ export default async function ContactosPage() {
       <section className="py-20 sm:py-28">
         <div className="container-site grid gap-16 lg:grid-cols-[1fr_1.5fr] lg:gap-24">
           <Reveal>
-            <ul className="divide-y divide-line border-y border-line">
+            <ul className="glass divide-y divide-white/60 rounded-4xl px-6">
               {items.map((it) => (
                 <li key={it.label} className="flex items-start gap-5 py-6">
-                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center bg-noir text-gold">{it.icon}</span>
+                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-noir text-gold-light">{it.icon}</span>
                   <div>
                     <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ash-dark">{it.label}</p>
                     {it.href ? (
@@ -45,10 +50,10 @@ export default async function ContactosPage() {
               ))}
             </ul>
             {s.demoMode && <p className="mt-4 text-xs text-ash-dark">Contactos demonstrativos, a substituir pelos dados oficiais no painel.</p>}
-            <div className="mt-10"><MapEmbed query={s.mapsQuery} title={`Localização de ${s.companyName} no Google Maps`} /></div>
+            <div className="mt-6 overflow-hidden rounded-4xl"><MapEmbed query={s.mapsQuery} title={`Localização de ${s.companyName} no Google Maps`} /></div>
           </Reveal>
           <Reveal delay={0.1}>
-            <h2 className="font-display text-4xl font-light">Envie-nos uma mensagem</h2>
+            <h2 className="headline text-4xl">Envie-nos uma mensagem</h2>
             <p className="mb-12 mt-4 text-ash-dark">Pode anexar fotografias do espaço, plantas ou outros documentos.</p>
             <QuoteForm variant="CONTACTO" services={services.map((x) => x.title)} />
           </Reveal>

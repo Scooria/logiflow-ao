@@ -3,6 +3,7 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { DemoBar } from "@/components/site/DemoBar";
+import { GlassPointer } from "@/components/site/GlassPointer";
 import { JsonLd } from "@/components/site/JsonLd";
 import { getServices, getSettings } from "@/lib/content";
 import { organizationJsonLd } from "@/lib/seo";
@@ -35,11 +36,12 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-gold focus:px-4 focus:py-2 focus:text-noir">
         Saltar para o conteúdo
       </a>
-      {s.demoMode && <DemoBar />}
+      {s.demoMode && <div className="fixed inset-x-0 bottom-0 z-40"><DemoBar /></div>}
       <Header companyName={s.companyName} tagline={s.tagline} />
       <main id="conteudo">{children}</main>
       <Footer s={s} services={services} />
       <WhatsAppButton number={s.whatsapp} company={s.companyName} />
+      <GlassPointer />
       <JsonLd data={organizationJsonLd(s)} />
     </>
   );

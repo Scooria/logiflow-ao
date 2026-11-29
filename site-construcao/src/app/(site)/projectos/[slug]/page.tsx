@@ -50,15 +50,15 @@ export default async function ProjectoPage({ params }: Props) {
 
   return (
     <>
-      <section className="relative">
-        <MediaImage media={p.cover} alt={p.cover?.alt || p.title} sizes="100vw" priority className="h-[62vh] min-h-[420px] w-full" imgClassName="animate-kenburns" showDemo={false} />
-        <div className="absolute inset-0 bg-gradient-to-t from-noir/85 via-noir/20 to-noir/10" aria-hidden />
-        <div className="container-site absolute inset-x-0 bottom-0 pb-12 text-ivory">
+      <section className="relative mx-3 mt-24 sm:mx-5 sm:mt-28">
+        <MediaImage media={p.cover} alt={p.cover?.alt || p.title} sizes="100vw" priority className="h-[64vh] min-h-[440px] w-full !rounded-5xl" imgClassName="animate-kenburns" showDemo={false} />
+        <div className="absolute inset-0 rounded-5xl bg-gradient-to-t from-noir/80 via-noir/15 to-transparent" aria-hidden />
+        <div className="container-site absolute inset-x-0 bottom-0 pb-10 text-ivory-50">
           <nav aria-label="Navegação estrutural" className="mb-6 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ivory/70">
             <Link href="/" className="hover:text-gold">Início</Link> / <Link href="/projectos" className="hover:text-gold">Projectos</Link> / <Link href={`/projectos?categoria=${p.category.slug}`} className="hover:text-gold">{p.category.name}</Link>
           </nav>
           <Reveal>
-            <h1 className="max-w-4xl font-display text-5xl font-light leading-[1.02] sm:text-7xl">{p.title}</h1>
+            <h1 className="headline max-w-4xl text-4xl sm:text-6xl lg:text-7xl">{p.title}</h1>
             <p className="mt-4 text-sm uppercase tracking-[0.18em] text-ivory/75">{p.location}</p>
           </Reveal>
           {p.isDemo && <span className="demo-tag mt-6">Projecto e imagens demonstrativos</span>}
@@ -68,7 +68,7 @@ export default async function ProjectoPage({ params }: Props) {
       <section className="py-20 sm:py-28">
         <div className="container-site grid gap-16 lg:grid-cols-[1fr_1.6fr]">
           <Reveal>
-            <dl className="divide-y divide-line border-y border-line">
+            <dl className="glass divide-y divide-white/60 rounded-4xl px-6">
               {facts.map(([k, v]) => (
                 <div key={k} className="grid grid-cols-[8rem_1fr] gap-4 py-4">
                   <dt className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ash-dark">{k}</dt>
@@ -76,10 +76,10 @@ export default async function ProjectoPage({ params }: Props) {
                 </div>
               ))}
             </dl>
-            <Link href={`/orcamento?servico=${encodeURIComponent(p.category.name)}`} className="btn-dark mt-10 w-full">Pedir orçamento semelhante</Link>
+            <Link href="/orcamento" className="btn-dark mt-6 w-full">Pedir orçamento semelhante</Link>
           </Reveal>
           <Reveal delay={0.1}>
-            <p className="font-display text-3xl font-light leading-snug sm:text-[2.2rem]">{p.summary}</p>
+            <p className="text-2xl font-semibold leading-snug tracking-tight sm:text-3xl">{p.summary}</p>
             <div className="prose-site mt-10 text-lg leading-relaxed text-ash-dark">
               {paragraphs(p.description).map((t) => <p key={t}>{t}</p>)}
             </div>

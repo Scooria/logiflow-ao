@@ -43,14 +43,14 @@ export function createScene(host: HTMLElement, getProgress: () => number) {
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const bgNight = new THREE.Color("#111111");
-  const bgDusk = new THREE.Color("#1d2026");
+  const bgNight = new THREE.Color("#E9E1D4");
+  const bgDusk = new THREE.Color("#E6D2B5");
   scene.background = bgNight.clone();
-  scene.fog = new THREE.Fog(bgNight.clone(), 55, 140);
+  scene.fog = new THREE.Fog(bgNight.clone(), 70, 170);
 
   const camera = new THREE.PerspectiveCamera(small ? 42 : 34, 1, 0.1, 400);
 
-  const hemi = new THREE.HemisphereLight("#d9dde4", "#2a2420", 0.55);
+  const hemi = new THREE.HemisphereLight("#fffaf0", "#b9a88f", 1.1);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight("#fff1dc", 2.4);
   sun.position.set(26, 38, 20);
@@ -66,8 +66,8 @@ export function createScene(host: HTMLElement, getProgress: () => number) {
   const geo = <T extends THREE.BufferGeometry>(g: T) => (disposables.push(g), g);
 
   const M = {
-    ground: mat(new THREE.MeshStandardMaterial({ color: "#151515", roughness: 1 })),
-    plot: mat(new THREE.MeshStandardMaterial({ color: "#25221e", roughness: 1 })),
+    ground: mat(new THREE.MeshStandardMaterial({ color: "#E2D9CB", roughness: 1 })),
+    plot: mat(new THREE.MeshStandardMaterial({ color: "#D6C9B4", roughness: 1 })),
     footing: mat(new THREE.MeshStandardMaterial({ color: "#8d887f", roughness: 0.95 })),
     concrete: mat(new THREE.MeshStandardMaterial({ color: "#d9d3c7", roughness: 0.85 })),
     white: mat(new THREE.MeshStandardMaterial({ color: "#eeeae2", roughness: 0.7 })),
@@ -75,11 +75,11 @@ export function createScene(host: HTMLElement, getProgress: () => number) {
     wood: mat(new THREE.MeshStandardMaterial({ color: "#6b4a33", roughness: 0.75 })),
     floor: mat(new THREE.MeshStandardMaterial({ color: "#a8845f", roughness: 0.6 })),
     stone: mat(new THREE.MeshStandardMaterial({ color: "#cfc6b6", roughness: 0.8 })),
-    glass: mat(new THREE.MeshPhysicalMaterial({ color: "#8fb0bd", roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.32 })),
-    glow: mat(new THREE.MeshStandardMaterial({ color: "#0a0908", roughness: 1, emissive: new THREE.Color("#f1c27f"), emissiveIntensity: 0 })),
+    glass: mat(new THREE.MeshPhysicalMaterial({ color: "#b9cdd4", roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.38 })),
+    glow: mat(new THREE.MeshStandardMaterial({ color: "#6b6156", roughness: 1, emissive: new THREE.Color("#f1c27f"), emissiveIntensity: 0 })),
     pool: mat(new THREE.MeshStandardMaterial({ color: "#1e5363", emissive: new THREE.Color("#2b7c8f"), emissiveIntensity: 0.25, roughness: 0.1 })),
-    green: mat(new THREE.MeshStandardMaterial({ color: "#263021", roughness: 1 })),
-    gold: mat(new THREE.LineBasicMaterial({ color: "#B89B62", transparent: true, opacity: 0.9 })),
+    green: mat(new THREE.MeshStandardMaterial({ color: "#7E8A66", roughness: 1 })),
+    gold: mat(new THREE.LineBasicMaterial({ color: "#8A6A2C", transparent: true, opacity: 0.9 })),
   };
 
   const anims: Anim[] = [];
@@ -120,7 +120,7 @@ export function createScene(host: HTMLElement, getProgress: () => number) {
     markGroup.add(new THREE.Line(geo(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 0.03, -7), new THREE.Vector3(x, 0.03, 7)])), M.gold));
   }
   scene.add(markGroup);
-  const grid = new THREE.GridHelper(46, 23, "#B89B62", "#3a3329");
+  const grid = new THREE.GridHelper(46, 23, "#8A6A2C", "#c9bba5");
   (grid.material as THREE.Material).transparent = true;
   (grid.material as THREE.Material).opacity = 0.35;
   disposables.push(grid.geometry, grid.material as THREE.Material);
@@ -222,7 +222,7 @@ export function createScene(host: HTMLElement, getProgress: () => number) {
     grid.visible = p < 0.3;
 
     const lights = smooth(local(p, 0.72, 0.9));
-    M.glow.emissiveIntensity = 1.6 * lights;
+    M.glow.emissiveIntensity = 1.3 * lights;
     warm.intensity = 60 * lights;
     warm2.intensity = 35 * lights;
     M.pool.emissiveIntensity = 0.25 + 0.9 * smooth(local(p, 0.82, 0.95));
@@ -230,11 +230,11 @@ export function createScene(host: HTMLElement, getProgress: () => number) {
     const dusk = smooth(local(p, 0.75, 1));
     (scene.background as THREE.Color).copy(bgNight).lerp(bgDusk, dusk);
     scene.fog!.color.copy(scene.background as THREE.Color);
-    sun.intensity = 2.4 - 1.5 * dusk;
-    sun.color.set("#fff1dc").lerp(new THREE.Color("#ffb070"), dusk);
-    sun.position.set(26, 38 - 26 * dusk, 20);
-    hemi.intensity = 0.55 - 0.25 * dusk;
-    renderer.toneMappingExposure = 1 + 0.15 * dusk;
+    sun.intensity = 2.6 - 0.9 * dusk;
+    sun.color.set("#fff4e2").lerp(new THREE.Color("#ffc58a"), dusk);
+    sun.position.set(26, 38 - 20 * dusk, 20);
+    hemi.intensity = 1.1 - 0.35 * dusk;
+    renderer.toneMappingExposure = 1.05;
 
     const c = cameraAt(p);
     const zoom = camera.aspect < 0.8 ? 1.55 : 1;

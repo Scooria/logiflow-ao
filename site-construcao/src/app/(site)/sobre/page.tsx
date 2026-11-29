@@ -17,12 +17,12 @@ export const metadata: Metadata = {
 };
 
 const COMMITMENTS: Record<string, string> = {
-  "Compromisso com a qualidade": "Cada fase é verificada antes de avançar para a seguinte.",
-  "Rigor na execução": "Executamos o projecto tal como foi desenhado e aprovado.",
-  "Cumprimento de prazos": "Planeamento detalhado e acompanhamento semanal da obra.",
-  "Excelência nos materiais": "Fornecedores certificados e materiais seleccionados.",
-  "Atenção aos detalhes": "Os pormenores definem o resultado final de um espaço.",
-  "Soluções personalizadas": "Cada projecto é desenhado à medida de quem o vai viver.",
+  Qualidade: "Materiais seleccionados e acabamentos verificados em cada fase.",
+  Rigor: "Medição rigorosa no local e execução fiel ao que foi aprovado.",
+  Pontualidade: "Prazo definido na proposta e cumprido na entrega.",
+  "Transparência": "Proposta detalhada com especificações, valores e prazos.",
+  "Inovação": "Renders 3D antes da obra e soluções de iluminação integrada.",
+  "Acompanhamento após a entrega": "Verificação final de qualidade e apoio depois da montagem.",
 };
 
 export default async function SobrePage() {
@@ -46,12 +46,12 @@ export default async function SobrePage() {
         </div>
       </section>
 
-      <section className="bg-ivory-200 py-24 sm:py-28">
+      <section className="py-16 sm:py-20">
         <div className="container-site grid gap-12 md:grid-cols-2">
           {[["Missão", s.mission], ["Visão", s.vision]].map(([t, body], i) => (
-            <Reveal key={t} delay={i * 0.1} className="border-t border-noir pt-8">
+            <Reveal key={t} delay={i * 0.1} className="glass rounded-4xl p-8 sm:p-10">
               <p className="label text-gold-dark">{t}</p>
-              <p className="mt-6 font-display text-3xl font-light leading-snug sm:text-[2.1rem]">{body}</p>
+              <p className="mt-5 text-2xl font-semibold leading-snug tracking-tight sm:text-3xl">{body}</p>
             </Reveal>
           ))}
         </div>
@@ -59,12 +59,11 @@ export default async function SobrePage() {
 
       <section className="py-24 sm:py-32">
         <div className="container-site">
-          <SectionHeading eyebrow="O que nos distingue" title="Seis compromissos em cada obra." />
-          <ul className="mt-16 grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-3">
+          <SectionHeading eyebrow="O que nos distingue" title="Os valores que levamos para cada obra." />
+          <ul className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {values.map((v, i) => (
-              <Reveal as="li" key={v} delay={(i % 3) * 0.08} className="bg-ivory p-8 sm:p-10">
-                <span className="block h-px w-10 bg-gold" aria-hidden />
-                <h3 className="mt-6 font-display text-2xl">{v}</h3>
+              <Reveal as="li" key={v} delay={(i % 3) * 0.08} className="glass rounded-4xl p-8 sm:p-10">
+                <h3 className="text-2xl font-semibold tracking-tight">{v}</h3>
                 {COMMITMENTS[v] && <p className="mt-3 text-sm leading-relaxed text-ash-dark">{COMMITMENTS[v]}</p>}
               </Reveal>
             ))}

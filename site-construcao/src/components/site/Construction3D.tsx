@@ -58,47 +58,47 @@ export function Construction3D() {
   }, []);
 
   return (
-    <section ref={section} aria-labelledby="obra-3d-titulo" className={cn("relative bg-noir text-ivory", mode === "fallback" ? "" : "h-[520vh]")}>
+    <section ref={section} aria-labelledby="obra-3d-titulo" className={cn("relative text-noir", mode === "fallback" ? "" : "h-[480vh]")}>
       <div className={cn("overflow-hidden", mode === "fallback" ? "py-24" : "sticky top-0 h-[100svh]")}>
         <div ref={host} className={cn("absolute inset-0", mode === "fallback" && "hidden")} />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-2/5 bg-gradient-to-b from-noir/90 to-transparent lg:inset-y-0 lg:left-0 lg:h-auto lg:w-3/5 lg:bg-gradient-to-r lg:from-noir/90 lg:via-noir/40" />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-noir to-transparent" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-2/5 bg-gradient-to-b from-ivory/90 to-transparent lg:inset-y-0 lg:left-0 lg:h-auto lg:w-1/2 lg:bg-gradient-to-r lg:from-ivory/85 lg:via-ivory/30" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-ivory to-transparent" />
 
         <div className="container-site relative flex h-full flex-col justify-between py-24 lg:py-28">
           <div className="max-w-md">
-            <p className="label flex items-center gap-4 text-gold"><span className="h-px w-10 bg-gold" aria-hidden />Do terreno à entrega</p>
-            <h2 id="obra-3d-titulo" className="mt-5 font-display text-4xl font-light leading-[1.05] sm:text-5xl">
+            <p className="label text-gold-dark">Do terreno à entrega</p>
+            <h2 id="obra-3d-titulo" className="headline mt-4 text-4xl sm:text-6xl">
               Veja a obra ganhar forma.
             </h2>
-            <p className="mt-4 hidden text-sm leading-relaxed text-ivory/65 sm:block">
+            <p className="mt-4 hidden text-base leading-relaxed text-ash-dark sm:block">
               {mode === "fallback" ? "As seis grandes fases de uma construção de raiz." : "Continue a descer a página para acompanhar a construção de uma moradia, fase a fase."}
             </p>
           </div>
 
-          <div className="max-w-md">
+          <div className="glass max-w-md rounded-4xl p-5 sm:p-6">
             <ol className="space-y-1" aria-live="polite">
               {STAGES.map((s, i) => {
                 const active = mode === "fallback" || i === stage;
                 return (
-                  <li key={s.title} className={cn("border-l py-2 pl-5 transition-all duration-700 ease-cinematic", active ? "border-gold" : "hidden border-ivory/15 sm:block")}>
-                    <p className={cn("flex items-baseline gap-3 font-display transition-all duration-700", active ? "text-2xl text-ivory sm:text-3xl" : "text-base text-ivory/40")}>
-                      <span className="text-sm text-gold">{String(i + 1).padStart(2, "0")}</span>{s.title}
+                  <li key={s.title} className={cn("border-l py-2 pl-5 transition-all duration-700 ease-cinematic", active ? "border-gold-dark" : "hidden border-noir/10 sm:block")}>
+                    <p className={cn("flex items-baseline gap-3 font-semibold tracking-tight transition-all duration-700", active ? "text-2xl text-noir sm:text-[1.7rem]" : "text-base text-noir/40")}>
+                      <span className="text-sm text-gold-dark">{String(i + 1).padStart(2, "0")}</span>{s.title}
                     </p>
-                    <p className={cn("overflow-hidden text-sm leading-relaxed text-ivory/70 transition-all duration-700", active ? "mt-1 max-h-24 opacity-100" : "max-h-0 opacity-0")}>{s.text}</p>
+                    <p className={cn("overflow-hidden text-sm leading-relaxed text-ash-dark transition-all duration-700", active ? "mt-1 max-h-24 opacity-100" : "max-h-0 opacity-0")}>{s.text}</p>
                   </li>
                 );
               })}
             </ol>
             {mode !== "fallback" && (
-              <div className="mt-6 h-px w-full bg-ivory/15" aria-hidden>
-                <div ref={bar} className="h-px origin-left bg-gold" style={{ transform: "scaleX(0)" }} />
+              <div className="mt-5 h-[3px] w-full overflow-hidden rounded-full bg-noir/10" aria-hidden>
+                <div ref={bar} className="h-full origin-left rounded-full bg-gold" style={{ transform: "scaleX(0)" }} />
               </div>
             )}
-            <Link href="/processo" className="link-line mt-6 text-gold sm:mt-8">Conhecer o processo completo</Link>
+            <Link href="/processo" className="link-line mt-5">Conhecer o processo completo</Link>
           </div>
         </div>
         {mode === "3d" && (
-          <span className="demo-tag absolute bottom-6 right-5 hidden sm:inline-flex">Modelo 3D ilustrativo</span>
+          <span className="glass absolute bottom-6 right-5 hidden rounded-full px-3 py-1.5 text-xs font-medium sm:inline-flex">Modelo 3D ilustrativo</span>
         )}
       </div>
     </section>

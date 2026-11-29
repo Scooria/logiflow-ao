@@ -17,7 +17,7 @@ export async function saveCompany(fd: FormData) {
       companyName, legalName: str(fd, "legalName", 160), tagline: str(fd, "tagline", 120),
       phone: str(fd, "phone", 40), whatsapp: str(fd, "whatsapp", 40), email: str(fd, "email", 160),
       address: str(fd, "address", 240), city: str(fd, "city", 80), country: str(fd, "country", 80),
-      mapsQuery: str(fd, "mapsQuery", 240), openingHours: str(fd, "openingHours", 160),
+      mapsQuery: str(fd, "mapsQuery", 240), openingHours: str(fd, "openingHours", 160), contactPeople: str(fd, "contactPeople", 1000),
       instagram: url("instagram"), linkedin: url("linkedin"), facebook: url("facebook"),
       seoTitle: str(fd, "seoTitle", 160), seoDescription: str(fd, "seoDescription", 300), seoKeywords: str(fd, "seoKeywords", 600),
       demoMode: bool(fd, "demoMode"),

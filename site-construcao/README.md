@@ -1,10 +1,12 @@
-# Website de Construção Civil e Acabamentos de Interiores
+# Mais Conforto · Website e CMS
 
 Website institucional de alto padrão com painel de gestão (CMS) para uma empresa de construção civil, reabilitação e acabamentos de interiores em Angola.
 
 **Stack:** Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS · Framer Motion · PostgreSQL · Prisma · autenticação própria (bcrypt + JWT em cookie httpOnly) · sharp para optimização de imagens.
 
-> **Versão demonstrativa.** Os projectos, indicadores, imagens e contactos carregados pelo seed são demonstrativos e estão identificados como tal no site (faixa no topo, etiquetas “Projecto demonstrativo” e “Imagem demonstrativa”, nota nos indicadores). O nome “Aresta” é provisório. Substitua tudo pelas informações oficiais no painel e desactive o *modo demonstrativo* em **Empresa e contactos**.
+> **Conteúdos reais.** O seed carrega os dados do portfólio da Mais Conforto Eng. e Construção, Lda. (serviços, números, processo, contactos) e as fotografias e o vídeo em `prisma/assets/`. As fotografias do portfólio em PDF têm baixa resolução; substitua-as no painel por originais sempre que possível. O email da empresa ainda não está definido.
+
+**Design:** paleta bege com contrastes suaves, interface em *liquid glass* (vidro translúcido com reflexo que segue o cursor), tipografia Inter ao estilo de página de produto e interacções em scroll: título com desfoque, palco com fotografia e vídeo em 3D, texto que se acende palavra a palavra, galeria horizontal, mosaico de serviços com inclinação 3D, moradia em 3D, números animados e etapas em cartões empilhados.
 
 ## Páginas
 
@@ -57,7 +59,7 @@ npm run dev                 # http://localhost:3000
 
 `AUTH_SECRET` deve ter pelo menos 32 caracteres aleatórios (`openssl rand -base64 48`). Se `ADMIN_PASSWORD` ficar vazio, o seed gera uma palavra-passe e mostra-a no terminal.
 
-Para voltar a carregar os conteúdos demonstrativos (não apaga pedidos nem utilizadores): `SEED_RESET=1 npm run db:seed`.
+O seed só volta a carregar conteúdos quando a versão dos conteúdos muda (`CONTENT_VERSION` em `prisma/seed.ts`); as alterações feitas no painel ficam intactas. Para forçar (não apaga pedidos, utilizadores nem testemunhos): `SEED_RESET=1 npm run db:seed`.
 
 ## Produção
 

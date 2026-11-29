@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 };
 
 const NEXT = [
-  ["Análise", "Um responsável técnico analisa o pedido e os documentos enviados."],
-  ["Contacto", "Ligamos para esclarecer dúvidas e, se necessário, marcar uma visita ao local."],
-  ["Proposta", "Recebe um orçamento detalhado por capítulos, com prazos de execução."],
+  ["Visita e levantamento", "Deslocamo-nos ao local para medição rigorosa e avaliação do espaço."],
+  ["Proposta personalizada", "Recebe uma proposta com especificações, valores e prazo definido."],
+  ["Aprovação", "Com a sua confirmação, damos início à produção por medida."],
 ];
 
 export default async function OrcamentoPage({ searchParams }: { searchParams: Promise<{ servico?: string }> }) {
@@ -27,13 +27,13 @@ export default async function OrcamentoPage({ searchParams }: { searchParams: Pr
         <div className="container-site grid gap-16 lg:grid-cols-[1.6fr_1fr] lg:gap-24">
           <Reveal><QuoteForm variant="ORCAMENTO" services={titles} defaultService={preset} /></Reveal>
           <Reveal delay={0.1}>
-            <aside className="bg-noir p-8 text-ivory sm:p-10 lg:sticky lg:top-28">
-              <p className="label text-gold">O que acontece a seguir</p>
+            <aside className="rounded-4xl bg-noir p-8 text-ivory-50 sm:p-10 lg:sticky lg:top-28">
+              <p className="label text-gold-light">O que acontece a seguir</p>
               <ol className="mt-8 space-y-8">
                 {NEXT.map(([t, d], i) => (
                   <li key={t} className="flex gap-5">
-                    <span className="font-display text-3xl text-gold">{String(i + 1).padStart(2, "0")}</span>
-                    <div><p className="font-display text-2xl">{t}</p><p className="mt-1 text-sm leading-relaxed text-ivory/65">{d}</p></div>
+                    <span className="text-3xl font-semibold text-gold-light">{String(i + 1).padStart(2, "0")}</span>
+                    <div><p className="text-xl font-semibold">{t}</p><p className="mt-1 text-sm leading-relaxed text-ivory/65">{d}</p></div>
                   </li>
                 ))}
               </ol>

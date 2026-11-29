@@ -4,24 +4,21 @@ import { Reveal } from "./Reveal";
 export function Testimonials({ items }: { items: Testimonial[] }) {
   if (!items.length) {
     return (
-      <Reveal className="border border-dashed border-gold/50 p-10 text-center">
-        <p className="font-display text-2xl italic text-ash-dark">
-          Os testemunhos dos nossos clientes serão publicados aqui, sempre com a sua autorização.
-        </p>
+      <Reveal className="glass rounded-4xl p-10 text-center">
+        <p className="text-xl text-ash-dark">Os testemunhos dos nossos clientes serão publicados aqui, sempre com a sua autorização.</p>
       </Reveal>
     );
   }
   return (
-    <ul className="grid gap-10 md:grid-cols-2">
+    <ul className="grid gap-5 md:grid-cols-2">
       {items.map((t, i) => (
         <Reveal as="li" key={t.id} delay={(i % 2) * 0.1}>
-          <figure className="h-full border-t border-noir pt-8">
-            <span aria-hidden className="font-display text-7xl leading-none text-gold">“</span>
-            <blockquote className="-mt-6 font-display text-2xl font-light italic leading-snug sm:text-[1.7rem]">{t.quote}</blockquote>
-            <figcaption className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-ash-dark">
-              {t.author}
-              {(t.role || t.company) && <span className="font-normal normal-case tracking-normal"> · {[t.role, t.company].filter(Boolean).join(", ")}</span>}
-              {t.project && <span className="block pt-1 font-normal normal-case tracking-normal text-gold-dark">{t.project}</span>}
+          <figure className="glass h-full rounded-4xl p-8 sm:p-10">
+            <blockquote className="text-xl font-medium leading-relaxed tracking-tight sm:text-2xl">“{t.quote}”</blockquote>
+            <figcaption className="mt-6 text-sm text-ash-dark">
+              <span className="font-semibold text-noir">{t.author}</span>
+              {(t.role || t.company) && <> · {[t.role, t.company].filter(Boolean).join(", ")}</>}
+              {t.project && <span className="block pt-1 text-gold-dark">{t.project}</span>}
             </figcaption>
           </figure>
         </Reveal>
