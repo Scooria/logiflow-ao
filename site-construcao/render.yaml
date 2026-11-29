@@ -1,0 +1,41 @@
+# Publicação no Render (plano gratuito): serviço web + PostgreSQL em Frankfurt.
+# As imagens e anexos ficam na base de dados (STORAGE_DRIVER=db), porque o disco
+# do plano gratuito não é persistente.
+databases:
+  - name: site-construcao-db
+    plan: free
+    region: frankfurt
+    databaseName: site_construcao_db
+    user: site_construcao_db_user
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: site-construcao
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: claude/luxury-construction-site-plan-yhiylx
+    rootDir: site-construcao
+    buildCommand: npm ci --include=dev && npm run build && cp -r .next/static .next/standalone/.next/static
+    startCommand: npx prisma migrate deploy && npm run db:seed && node .next/standalone/server.js
+    healthCheckPath: /
+    buildFilter:
+      paths: ["site-construcao/**"]
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOSTNAME
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: site-construcao-db
+          property: connectionString
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@example.com
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: STORAGE_DRIVER
+        value: db
