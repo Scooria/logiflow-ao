@@ -2,14 +2,18 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 import crypto from "crypto";
+import { db } from "./db";
 
 /**
- * Armazenamento em disco. "public" serve imagens e vídeos do site em /media;
+ * Armazenamento de ficheiros. "public" serve imagens e vídeos do site em /media;
  * "private" guarda anexos dos pedidos, acessíveis apenas no painel.
- * Para usar S3 ou outro serviço, substituir estas quatro funções.
+ *
+ * STORAGE_DRIVER=disk (predefinido): ficheiros em UPLOAD_DIR.
+ * STORAGE_DRIVER=db: ficheiros na própria base de dados, para alojamentos sem disco persistente.
  */
 export type Area = "public" | "private";
 
+const useDb = process.env.STORAGE_DRIVER === "db";
 const ROOT = path.resolve(process.env.UPLOAD_DIR || "./storage");
 
 function resolveKey(area: Area, key: string) {
@@ -26,15 +30,28 @@ export function newKey(ext: string) {
 }
 
 export async function saveFile(area: Area, key: string, data: Buffer) {
+  if (useDb) {
+    await db.storedFile.upsert({ where: { key: `${area}/${key}` }, create: { key: `${area}/${key}`, area, data: new Uint8Array(data) }, update: { data: new Uint8Array(data) } });
+    return;
+  }
   const full = resolveKey(area, key);
   await fs.mkdir(path.dirname(full), { recursive: true });
   await fs.writeFile(full, data);
 }
 
-export async function readFile(area: Area, key: string) {
+export async function readFile(area: Area, key: string): Promise<Buffer> {
+  if (useDb) {
+    const f = await db.storedFile.findUnique({ where: { key: `${area}/${key}` } });
+    if (!f) throw new Error("Ficheiro não encontrado");
+    return Buffer.from(f.data);
+  }
   return fs.readFile(resolveKey(area, key));
 }
 
 export async function deleteFile(area: Area, key: string) {
+  if (useDb) {
+    await db.storedFile.deleteMany({ where: { key: `${area}/${key}` } });
+    return;
+  }
   await fs.rm(resolveKey(area, key), { force: true });
 }

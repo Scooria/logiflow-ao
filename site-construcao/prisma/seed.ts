@@ -18,9 +18,13 @@ const ROOT = path.resolve(process.env.UPLOAD_DIR || "./storage");
 async function storeDemo(jpeg: Buffer, name: string, alt: string) {
   const out = await sharp(jpeg).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
   const key = `demo/${crypto.randomBytes(8).toString("hex")}.webp`;
-  const full = path.join(ROOT, "public", key);
-  await fs.mkdir(path.dirname(full), { recursive: true });
-  await fs.writeFile(full, out.data);
+  if (process.env.STORAGE_DRIVER === "db") {
+    await db.storedFile.create({ data: { key: `public/${key}`, area: "public", data: new Uint8Array(out.data) } });
+  } else {
+    const full = path.join(ROOT, "public", key);
+    await fs.mkdir(path.dirname(full), { recursive: true });
+    await fs.writeFile(full, out.data);
+  }
   return db.media.create({
     data: { key, filename: `${name}.webp`, mimeType: "image/webp", size: out.info.size, width: out.info.width, height: out.info.height, alt, isDemo: true },
   });
@@ -61,6 +65,7 @@ async function main() {
       db.siteSettings.deleteMany(), db.media.deleteMany({ where: { isDemo: true } }),
     ]);
     await fs.rm(path.join(ROOT, "public", "demo"), { recursive: true, force: true });
+    await db.storedFile.deleteMany({ where: { key: { startsWith: "public/demo/" } } });
   }
 
   console.log("A gerar imagens demonstrativas…");

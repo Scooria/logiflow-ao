@@ -238,3 +238,11 @@ model QuoteAttachment {
   mimeType  String
   size      Int
 }
+
+/// Conteúdo dos ficheiros quando STORAGE_DRIVER=db (alojamentos sem disco persistente).
+model StoredFile {
+  key       String   @id
+  area      String
+  data      Bytes
+  createdAt DateTime @default(now())
+}

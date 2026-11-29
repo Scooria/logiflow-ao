@@ -10,6 +10,7 @@ import { MaterialsGrid } from "@/components/site/MaterialsGrid";
 import { Testimonials } from "@/components/site/Testimonials";
 import { CtaBand } from "@/components/site/CtaBand";
 import { MediaImage } from "@/components/site/MediaImage";
+import { Construction3D } from "@/components/site/Construction3D";
 import { getMaterials, getProcess, getProjects, getServices, getSettings, getStats, getTestimonials } from "@/lib/content";
 import { lines, cn } from "@/lib/utils";
 
@@ -50,6 +51,8 @@ export default async function HomePage() {
           </Reveal>
         </div>
       </section>
+
+      <Construction3D />
 
       <Stats stats={stats} />
 
